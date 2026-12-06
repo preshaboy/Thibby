@@ -62,7 +62,7 @@ last_ai_reply_time = 0.0
 active_sessions: set[int] = set()
 
 
-async def greenpt_chat(prompt: str, max_tokens: int = 250, temperature: float = 0.85, channel=None) -> str | None:
+async def greenpt_chat(prompt: str, max_tokens: int = 300, temperature: float = 0.85, channel=None) -> str | None:
     if not GREENPT_API_KEY:
         return None
     headers = {"Authorization": f"Bearer {GREENPT_API_KEY}", "Content-Type": "application/json"}
@@ -75,8 +75,13 @@ async def greenpt_chat(prompt: str, max_tokens: int = 250, temperature: float = 
     typing_ctx = channel.typing() if channel else nullcontext()
     try:
         async with typing_ctx:
+            if channel and hasattr(channel, "trigger_typing"):
+                try:
+                    await channel.trigger_typing()
+                except Exception:
+                    pass
             await asyncio.sleep(1.2)
-            async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=8)) as session:
+            async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=15)) as session:
                 async with session.post("https://api.greenpt.ai/v1/chat/completions", headers=headers, json=payload) as resp:
                     if resp.status == 200:
                         data = await resp.json()
@@ -88,7 +93,7 @@ async def greenpt_chat(prompt: str, max_tokens: int = 250, temperature: float = 
 
 
 async def generate_cryptic_invite(duration: str, theme: str, minutes_until: int, channel=None) -> str:
-    fallback = f"🌌 The astral tide shifts in {minutes_until} minutes... a **{duration}** frequency of *{theme}* awaits in the sanctuary."
+    fallback = f"The astral tide shifts in {minutes_until} minutes... a **{duration}** frequency of *{theme}* awaits in the sanctuary. 🌌
     prompt = (
         f"You are Thibby the Galactic Avatar Turtle (Avaturtle) on Gaia's Haven. "
         f"Refer to members poetically as 'my defender' or 'my disciple'. "
@@ -99,7 +104,7 @@ async def generate_cryptic_invite(duration: str, theme: str, minutes_until: int,
     return await greenpt_chat(prompt, max_tokens=250, temperature=0.85) or fallback
 
 async def generate_free_reply(user_message: str, channel=None) -> str:
-    fallback = "🌌 I hear the ripple of your words across the shell—breathe slow, seeker, the current is steady."
+    fallback = "I hear the ripple of your words across the shell. Breathe slow seeker, the current is steady."
     prompt = (
         f"You are Thibby the Galactic Avatar Turtle (Avaturtle) on Gaia's Haven. "
         f"YOUR LORE & FAMILY: You have two older twin sisters, Tia the Turtle (the Haven's guide) and Tammy the Turtle (the Haven’s fact checker. "
@@ -223,7 +228,11 @@ class MeditationControlView(nextcord.ui.View):
             print(f"Button response skipped: {e}")
 
     async def refresh(self):
-        embed = nextcord.Embed(
+        embed = build_control_embed(self.state, self.channel_name)
+        try:
+            await self.msg.edit(embed=embed, view=self)
+        except Exception:
+            pass
             title="🌌 Thibby's Harmonic Controls",
             description=(
                 f"**Mode:** {self.state['mode']}\n"
@@ -327,6 +336,7 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
                 if not vc.is_connected():
                     return
                 state["action"] = None
+                await view.(refresh)
                 await play_track_with_guard(vc, playlist[state["index"]], state["volume"])
                 if not vc.is_connected():
                     return
