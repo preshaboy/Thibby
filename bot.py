@@ -125,9 +125,14 @@ async def resolve_voice_channel(ctx, channel_name: str | None):
 
 
 async def connect_clean(voice_channel: nextcord.VoiceChannel):
-    for client in list(bot.voice_clients):
-        if client.guild == voice_channel.guild:
-            await client.disconnect(force=True)
+    existing = next((c for c in bot.voice_clients if c.guild == voice_channel.guild), None)
+    if existing and existing.is_connected():
+        if existing.channel and existing.channel.id == voice_channel.id:
+            if existing.is_playing() or existing.is_paused():
+                existing.stop()
+            return existing
+        await existing.disconnect(force=True)
+        await asyncio.sleep(0.5)
     return await voice_channel.connect()
 
 
