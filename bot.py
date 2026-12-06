@@ -172,6 +172,13 @@ class MeditationControlView(nextcord.ui.View):
         self.vc = vc
         self.msg = msg
 
+    async def _safe_ephemeral(self, interaction: nextcord.Interaction, text: str):
+        try:
+            if not interaction.response.is_done():
+                await interaction.response.send_message(text, ephemeral=True, delete_after=4)
+        except Exception as e:
+            print(f"Button response skipped: {e}")
+
     async def refresh(self):
         embed = nextcord.Embed(
             title="🌌 Thibby's Harmonic Controls",
@@ -220,7 +227,7 @@ class MeditationControlView(nextcord.ui.View):
         if self.vc and isinstance(self.vc.source, nextcord.PCMVolumeTransformer):
             self.vc.source.volume = self.state["volume"]
         await self.refresh()
-        await interaction.response.send_message(f"🔉 Volume: {int(self.state['volume'] * 100)}%", ephemeral=True, delete_after=4)
+        await self._safe_ephemeral(interaction, f"🔉 Volume: {int(self.state['volume'] * 100)}%")
 
     @nextcord.ui.button(label="Vol +", style=nextcord.ButtonStyle.gray, emoji="🔊")
     async def vol_up_btn(self, button: nextcord.ui.Button, interaction: nextcord.Interaction):
@@ -228,7 +235,7 @@ class MeditationControlView(nextcord.ui.View):
         if self.vc and isinstance(self.vc.source, nextcord.PCMVolumeTransformer):
             self.vc.source.volume = self.state["volume"]
         await self.refresh()
-        await interaction.response.send_message(f"🔊 Volume: {int(self.state['volume'] * 100)}%", ephemeral=True, delete_after=4)
+        await self._safe_ephemeral(interaction, f"🔉 Volume: {int(self.state['volume'] * 100)}%")
 
     @nextcord.ui.button(label="Stop", style=nextcord.ButtonStyle.red, emoji="⏹️")
     async def stop_btn(self, button: nextcord.ui.Button, interaction: nextcord.Interaction):
@@ -246,6 +253,8 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
     if not voice_channel:
         return
 
+    async with ctx.channel.typing():
+    await asyncio.sleep(0.5)
     start_msg = await ctx.send(start_text.format(channel=voice_channel.name))
     try:
         vc = await connect_clean(voice_channel)
@@ -409,7 +418,7 @@ async def random_guided_scheduler():
     daily_times = []
 
     while not bot.is_closed():
-        now_utc = datetime.utcnow()
+        now_utc = datetime.now(timezone.utc)
         today_str = now_utc.strftime("%Y-%m-%d")
         if scheduled_day != today_str:
             scheduled_day = today_str
