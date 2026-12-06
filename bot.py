@@ -278,7 +278,7 @@ class MeditationControlView(nextcord.ui.View):
         if self.vc and self.vc.is_connected() and (self.vc.is_playing() or self.vc.is_paused()):
             self.vc.stop()
 
-    @nextcord.ui.button(label=" Rewind", style=nextcord.ButtonStyle.secondary, emoji="⏮️", row=0)
+    @nextcord.ui.button(label="Reverse", style=nextcord.ButtonStyle.secondary, emoji="⏮️", row=0)
     async def rewind_btn(self, button: nextcord.ui.Button, interaction: nextcord.Interaction):
         now = asyncio.get_running_loop().time()
         if now - self.state.get("last_seek", 0.0) < 0.8:
@@ -298,11 +298,11 @@ class MeditationControlView(nextcord.ui.View):
         await self.refresh()
         await interaction.response.send_message("⏭️ Skipping...", ephemeral=True, delete_after=4)
 
-    @nextcord.ui.button(label="Loop", style=nextcord.ButtonStyle.green, emoji="♾️", row=0)
+    @nextcord.ui.button(label="Loop", style=nextcord.ButtonStyle.blurple, emoji="💫", row=0)
     async def loop_btn(self, button: nextcord.ui.Button, interaction: nextcord.Interaction):
         self.state["loop_track"] = not self.state["loop_track"]
         await self.refresh()
-        await interaction.response.send_message(f"♾️ Track loop {'enabled' if self.state['loop_track'] else 'disabled'}.", ephemeral=True, delete_after=4)
+        await interaction.response.send_message(f"💫 Track loop {'enabled' if self.state['loop_track'] else 'disabled'}.", ephemeral=True, delete_after=4)
 
     @nextcord.ui.button(label="Volume -", style=nextcord.ButtonStyle.gray, emoji="🔉", row=1)
     async def vol_down_btn(self, button: nextcord.ui.Button, interaction: nextcord.Interaction):
