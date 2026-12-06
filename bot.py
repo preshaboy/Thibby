@@ -21,13 +21,15 @@ PLAYLIST = [
     "https://dn721803.ca.archive.org/0/items/viking-meditation/Soundbowl%20meditation%20.mp3",
     "https://ia601600.us.archive.org/14/items/meditation-7/Meditation 7.mp3",
     "https://ia601600.us.archive.org/14/items/meditation-7/Meditation 8.mp3",
+    "https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Flute%20Meditation.mp3",
 ]
 
 SLEEP_PLAYLIST = [ 
-    "https://dn721803.ca.archive.org/0/items/viking-meditation/Sleep%20meditation%201.mp3",
+    "https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Sleep%20Meditation%201.mp3",
     "https://ia601806.us.archive.org/35/items/meditation-0_202610/MEDITATION 0.mp3",
     "https://ia601800.us.archive.org/12/items/meditation-2_202610/MEDITATION 1.mp3",
-    "https://ia601800.us.archive.org/12/items/meditation-2_202610/MEDITATION 2.mp3",
+    "https://dn721803.ca.archive.org/0/items/viking-meditation/Body%20mind%20soul%20subliminal.mp3",
+    "https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Vibe%20Flute%203%20Meditation.mp3",
     "https://ia601600.us.archive.org/14/items/meditation-7/Meditation 7.mp3",
     "https://ia601600.us.archive.org/14/items/meditation-7/Meditation 8.mp3",
     "https://dn721803.ca.archive.org/0/items/viking-meditation/Piano%20meditation%20.mp3",
@@ -45,6 +47,9 @@ GUIDED_MEDITATION = [
     {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/Overcome%20Imposter%20Syndrome%205%20Min%20Meditation.mp3", "duration": "5 Minutes", "theme": "Overcome Imposter Syndrome Meditation"},
     {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/Yoga%20Meditation%20.mp3", "duration": "6 Minutes", "theme": "Guided Yoga Meditation"},
     {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/SpongeBob%20Meditation%20.mp3", "duration": "2 Minutes", "theme": "SpongeBob Meditation"},
+    {"url": "https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Jhene%20Aiko-%20Psilocybin%20%28639hz%29.mp3", "duration": "4 Minutes", "theme": "Jhené Aiko Meditation: Psilocybin (963 hz)"},
+    {"url": "https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Jhené%20Aiko%20ft.%20Dr.%20Chill%20-%20Surrender%20%28432Hz%29.mp3", "duration": "5 Minutes", "theme": "Jhené Aiko Meditation: Surrender (432 hz)"},
+    {"url": "https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Beat%20Meditation%20.mp3", "duration": "3 Minutes", "theme": "Meditation Beats: Shiva"},
 ]
 
 FFMPEG_OPTIONS = {
