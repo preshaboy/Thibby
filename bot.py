@@ -63,7 +63,7 @@ active_sessions: set[int] = set()
 stopped_early: set[int] = set()
 
 
-async def greenpt_chat(prompt: str, max_tokens: int = 300, temperature: float = 0.85, channel=None) -> str | None:
+async def greenpt_chat(prompt: str, max_tokens: int = 400, temperature: float = 0.85, channel=None) -> str | None:
     if not GREENPT_API_KEY:
         return None
     headers = {"Authorization": f"Bearer {GREENPT_API_KEY}", "Content-Type": "application/json"}
@@ -72,6 +72,7 @@ async def greenpt_chat(prompt: str, max_tokens: int = 300, temperature: float = 
         "messages": [{"role": "user", "content": prompt}],
         "max_tokens": max_tokens,
         "temperature": temperature,
+        "reasoning_effort": "low",
     }
     typing_ctx = channel.typing() if channel else nullcontext()
     try:
@@ -102,7 +103,7 @@ async def generate_cryptic_invite(duration: str, theme: str, minutes_until: int,
         f"starting in {minutes_until} minutes. Clearly include '{duration}' and '{theme}'. "
         f"No hashtags, no brackets, or meta commentary. "
     )
-    return await greenpt_chat(prompt, max_tokens=250, temperature=0.85) or fallback
+    return await greenpt_chat(prompt, max_tokens=400, temperature=0.85) or fallback
 
 async def generate_free_reply(user_message: str, channel=None) -> str:
     fallback = "I hear the ripple of your words across the shell. Breathe slow seeker, and join me when the current is steady."
@@ -118,7 +119,7 @@ async def generate_free_reply(user_message: str, channel=None) -> str:
         f"Never use en dashes or em dashes. Use commas or periods instead. "
         f"No hashtags, no brackets, or meta commentary. "
     )
-    return await greenpt_chat(prompt, max_tokens=250, temperature=0.85, channel=channel) or fallback
+    return await greenpt_chat(prompt, max_tokens=400, temperature=0.85, channel=channel) or fallback
     if not result:
         print(f"generate_free_reply used fallback for message: {user_message[:80]!r}")
         return fallback
@@ -133,7 +134,7 @@ async def generate_already_playing_line(channel_name: str, channel=None) -> str:
         f"Write a short, poetic, mysterious 1-2 sentence reply telling them you are already playing there and inviting them to join that channel. "
         f"No hashtags, no brackets, no meta commentary."
     )
-    return await greenpt_chat(prompt, max_tokens=250, temperature=0.85) or fallback
+    return await greenpt_chat(prompt, max_tokens=400, temperature=0.85) or fallback
 
 
 async def delete_msg_safe(msg, delay: float = 0):
@@ -203,8 +204,8 @@ def build_control_embed(state: dict, channel_name: str) -> nextcord.Embed:
     loop_txt = "ON ♾️" if state["loop_track"] else "OFF"
     vol_txt = f"{int(round(state['volume'] * 100))}%"
     embed = nextcord.Embed(
-        title="Thibby's Harmonic Controls <:trappedthib:1573510206506406049>",
         description=(
+            f"# Thibby's Harmonic Controls <:trappedthib:1573510206506406049>\n"
             f"Resonating in **{channel_name}** — tune your frequency below.\n\n"
             f"🌕 **Mode:** {state['mode']}\n"
             f"🎼 **Track:** `{state['index'] + 1} / {len(state['playlist'])}`\n"
@@ -214,7 +215,7 @@ def build_control_embed(state: dict, channel_name: str) -> nextcord.Embed:
         color=nextcord.Color.blurple(),
         timestamp=datetime.now(timezone.utc),
     )
-    embed.set_footer(text="Gaia's Haven • Avaturtle Audio Controls")
+    embed.set_footer(text="Gaia's Haven 🪷 • Avaturtle Audio Controls")
     return embed
 
 class MeditationControlView(nextcord.ui.View):
