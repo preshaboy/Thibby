@@ -141,6 +141,28 @@ async def generate_already_playing_line(channel_name: str, channel=None) -> str:
     )
     return await greenpt_chat(prompt, max_tokens=400, temperature=0.85) or fallback
 
+async def generate_session_parable(mode: str, channel=None) -> str:
+    style = random.choice(["lore", "spiritual"])
+    if style == "lore":
+        fallback = "A century inside the crystal ball teaches stillness."
+        style_instruction = (
+            "Write a brief sentence parable tied to your lore (your 100-year crystal ball meditation, your twin sisters Tia and Tammy, or standing with the defenders of Gaia's Haven against the warlock turtle's shadow)."
+        )
+    else:
+        fallback = "Even the deepest ocean rests beneath moving waves."
+        style_instruction = (
+            "Write a brief sentence spiritual quote or mini-parable about inner peace, breath, patience, or harmony."
+        )
+
+    prompt = (
+        f"You are Thibby the Cosmic Avatar Turtle (Avaturtle) on Gaia's Haven during a {mode} session. "
+        f"Refer to members poetically such as 'defender' or 'disciple'. "
+        f"{style_instruction} "
+        f"Never use en dashes or em dashes. Use commas or periods instead. "
+        f"No hashtags, no brackets, or meta commentary."
+    )
+    return await greenpt_chat(prompt, max_tokens=200, temperature=0.85, channel=channel) or fallback
+
 
 async def delete_msg_safe(msg, delay: float = 0):
     if not msg:
@@ -208,10 +230,12 @@ async def play_track_with_guard(vc: nextcord.VoiceClient, url: str, volume: floa
 def build_control_embed(state: dict, channel_name: str) -> nextcord.Embed:
     loop_txt = "ON ♾️" if state["loop_track"] else "OFF"
     vol_txt = f"{int(round(state['volume'] * 100))}%"
+    quote_txt = state.get("quote", "").strip().strip("*")
+    quote_block = f"\n\n*{quote_txt}*" if quote_txt else ""
     embed = nextcord.Embed(
         description=(
             f"## Thibby's Harmonic Controls <:trappedthib:1573510206506406049>\n"
-            f"Resonating in **{channel_name}**.\n\n"
+            f"Resonating in **{channel_name}**.{quote_block}\n\n"
             f"🌕 **Mode:** {state['mode']}\n"
             f"🎼 **Track:** `{state['index'] + 1} / {len(state['playlist'])}`\n"
             f"♾️ **Loop:** {loop_txt}\n"
@@ -254,7 +278,7 @@ class MeditationControlView(nextcord.ui.View):
         if self.vc and self.vc.is_connected() and (self.vc.is_playing() or self.vc.is_paused()):
             self.vc.stop()
 
-    @nextcord.ui.button(label="Rewind", style=nextcord.ButtonStyle.secondary, emoji="⏮️", row=0)
+    @nextcord.ui.button(label="Back", style=nextcord.ButtonStyle.secondary, emoji="⏮️", row=0)
     async def rewind_btn(self, button: nextcord.ui.Button, interaction: nextcord.Interaction):
         now = asyncio.get_running_loop().time()
         if now - self.state.get("last_seek", 0.0) < 0.8:
@@ -266,7 +290,7 @@ class MeditationControlView(nextcord.ui.View):
         await self.refresh()
         await interaction.response.send_message("⏮️ Rewinding...", ephemeral=True, delete_after=4)
 
-    @nextcord.ui.button(label="Forward", style=nextcord.ButtonStyle.secondary, emoji="⏭️", row=0)
+    @nextcord.ui.button(label="Skip", style=nextcord.ButtonStyle.secondary, emoji="⏭️", row=0)
     async def skip_btn(self, button: nextcord.ui.Button, interaction: nextcord.Interaction):
         self.state["loop_track"] = False
         self.state["action"] = "skip"
@@ -274,13 +298,13 @@ class MeditationControlView(nextcord.ui.View):
         await self.refresh()
         await interaction.response.send_message("⏭️ Skipping...", ephemeral=True, delete_after=4)
 
-    @nextcord.ui.button(label="Loop", style=nextcord.ButtonStyle.blurple, emoji="🔁", row=0)
+    @nextcord.ui.button(label="Loop", style=nextcord.ButtonStyle.blurple, emoji="♾️", row=0)
     async def loop_btn(self, button: nextcord.ui.Button, interaction: nextcord.Interaction):
         self.state["loop_track"] = not self.state["loop_track"]
         await self.refresh()
         await interaction.response.send_message(f"♾️ Track loop {'enabled' if self.state['loop_track'] else 'disabled'}.", ephemeral=True, delete_after=4)
 
-    @nextcord.ui.button(label="Volume -", style=nextcord.ButtonStyle.gray, emoji="🔉", row=1)
+    @nextcord.ui.button(label="Vol -", style=nextcord.ButtonStyle.gray, emoji="🔉", row=1)
     async def vol_down_btn(self, button: nextcord.ui.Button, interaction: nextcord.Interaction):
         self.state["volume"] = max(0.2, round(self.state["volume"] - 0.2, 2))
         if self.vc and isinstance(self.vc.source, nextcord.PCMVolumeTransformer):
@@ -288,7 +312,7 @@ class MeditationControlView(nextcord.ui.View):
         await self.refresh()
         await self._safe_ephemeral(interaction, f"🔉 Volume: {int(self.state['volume'] * 100)}%")
 
-    @nextcord.ui.button(label="Volume +", style=nextcord.ButtonStyle.gray, emoji="🔊", row=1)
+    @nextcord.ui.button(label="Vol +", style=nextcord.ButtonStyle.gray, emoji="🔊", row=1)
     async def vol_up_btn(self, button: nextcord.ui.Button, interaction: nextcord.Interaction):
         self.state["volume"] = min(1.5, round(self.state["volume"] + 0.2, 2))
         if self.vc and isinstance(self.vc.source, nextcord.PCMVolumeTransformer):
@@ -296,7 +320,7 @@ class MeditationControlView(nextcord.ui.View):
         await self.refresh()
         await self._safe_ephemeral(interaction, f"🔊 Volume: {int(self.state['volume'] * 100)}%")
 
-    @nextcord.ui.button(label="Stop", style=nextcord.ButtonStyle.red, emoji="⏹️", row=1)
+    @nextcord.ui.button(label="Stop", style=nextcord.ButtonStyle.red, emoji="🪬", row=1)
     async def stop_btn(self, button: nextcord.ui.Button, interaction: nextcord.Interaction):
         if self.vc and self.vc.is_connected():
             await self.vc.disconnect()
@@ -330,7 +354,7 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
         return
 
     active_sessions.add(voice_channel.guild.id)
-    state = {"mode": mode, "playlist": playlist, "index": 0, "loop_track": False, "volume": 1.0, "action": None, "last_seek": 0.0}
+    state = {"mode": mode, "playlist": playlist, "index": 0, "loop_track": False, "volume": 1.0, "action": None, "last_seek": 0.0, "quote": session_quote,}
     embed = build_control_embed(state, voice_channel.name)
     panel_msg = await voice_channel.send(embed=embed)
     view = MeditationControlView(state, vc, panel_msg, voice_channel.name)
