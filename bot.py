@@ -17,19 +17,19 @@ GREENPT_API_KEY = os.getenv("GREENPT_API_KEY")
 PLAYLIST = [
     "https://ia601806.us.archive.org/35/items/meditation-0_202610/MEDITATION 0.mp3",
     "https://ia601800.us.archive.org/12/items/meditation-2_202610/MEDITATION 1.mp3",
-    "https://ia800700.us.archive.org/13/items/viking-meditation/Soundbowlmeditation.mp3”,
+    "https://ia800700.us.archive.org/13/items/viking-meditation/Soundbowl%20meditation%20.mp3”,
     "https://ia601600.us.archive.org/14/items/meditation-7/Meditation 7.mp3",
     "https://ia601600.us.archive.org/14/items/meditation-7/Meditation 8.mp3",
 ]
 
 SLEEP_PLAYLIST = [ 
-    “https://dn721803.ca.archive.org/0/items/viking-meditation/Sleep meditation 1.mp3",
+    “https://dn721803.ca.archive.org/0/items/viking-meditation/Sleep%20meditation%201.mp3",
     "https://ia601806.us.archive.org/35/items/meditation-0_202610/MEDITATION 0.mp3",
     "https://ia601800.us.archive.org/12/items/meditation-2_202610/MEDITATION 1.mp3",
     "https://ia601800.us.archive.org/12/items/meditation-2_202610/MEDITATION 2.mp3",
     "https://ia601600.us.archive.org/14/items/meditation-7/Meditation 7.mp3",
     "https://ia601600.us.archive.org/14/items/meditation-7/Meditation 8.mp3",
-    “https://dn721803.ca.archive.org/0/items/viking-meditation/Pianomeditation.mp3”,
+    “https://dn721803.ca.archive.org/0/items/viking-meditation/Piano%20meditation%20.mp3”,
     "https://ia903108.us.archive.org/20/items/meditation-4/MEDITATION 4.mp3",
 ]
 
