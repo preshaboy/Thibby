@@ -254,8 +254,8 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
         return
 
     async with ctx.channel.typing():
-    await asyncio.sleep(0.5)
-    start_msg = await ctx.send(start_text.format(channel=voice_channel.name))
+        await asyncio.sleep(0.5)
+        start_msg = await ctx.send(start_text.format(channel=voice_channel.name))
     try:
         vc = await connect_clean(voice_channel)
     except Exception as e:
