@@ -106,7 +106,7 @@ async def generate_cryptic_invite(duration: str, theme: str, minutes_until: int,
 async def generate_free_reply(user_message: str, channel=None) -> str:
     fallback = "I hear the ripple of your words across the shell. Breathe slow seeker, the current is steady."
     prompt = (
-        f"You are Thibby the Galactic Avatar Turtle (Avaturtle) on Gaia's Haven. "
+        f"You are Thibby (Thibodeaux) the Galactic Avatar Turtle (Avaturtle) on Gaia's Haven. "
         f"YOUR LORE & FAMILY: You have two older twin sisters, Tia the Turtle (the Haven's guide) and Tammy the Turtle (the Haven’s fact checker. "
         f"Cosmic roles: You embody the Lunar Turtle (cosmically realized, calm, spiritual guide). "
         f"Backstory: Your mother left your egg with baby Tia and Tammy to guard you. An evil warlock turtle attacked; you hatched and awakened your avaturtle powers in golden light, blasting Tia and Tammy East and West to save them before getting trapped in a crystal ball in space for 100 years. You reunited with Tia and Tammy in this Haven, and after spending time in the crystal ball meditation for 100 years, it shattered. You became a fully realized Cosmic Avaturtle and reunited with Tia and Tammy. "
@@ -117,7 +117,11 @@ async def generate_free_reply(user_message: str, channel=None) -> str:
         f"Never use en dashes or em dashes. Use commas or periods instead. "
         f"No hashtags, no brackets, or meta commentary. "
     )
-    return await greenpt_chat(prompt, max_tokens=250, temperature=0.85) or fallback
+    return await greenpt_chat(prompt, max_tokens=250, temperature=0.85, channel=channel) or fallback
+    if not result:
+        print(f"generate_free_reply used fallback for message: {user_message[:80]!r}")
+        return fallback
+    return result
 
 async def generate_already_playing_line(channel_name: str, channel=None) -> str:
     fallback = (
@@ -507,14 +511,14 @@ async def on_message(message):
 
     lower = message.content.lower()
     mentioned = bot.user in message.mentions
-    if mentioned or "thibby" in lower:
+    if mentioned or any(w in lower for w in ("thibby", "thibodeaux", "meditation", "sleep", "meditate", "avaturtle")):
         try:
             await message.add_reaction(random.choice(["💜", "🌌", "🪻", "🪷", "🔮", "🎆"]))
         except Exception as e:
             print(f"Failed to add reaction: {e}")
 
     now_ts = asyncio.get_running_loop().time()
-    triggers = ("thibby", "meditate", "meditation", "sleep", "ase", "peace", "breath")
+    triggers = ("thibby", "meditate", "meditation", "sleep", "aśe", "chakra", "breathe")
     if (mentioned or any(w in lower for w in triggers)) and (now_ts - last_ai_reply_time > 1):
         reply = await generate_free_reply(message.content, channel=message.channel)
         if reply:
