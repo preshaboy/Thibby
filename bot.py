@@ -241,7 +241,7 @@ class MeditationControlView(nextcord.ui.View):
                 f"**Volume:** `{int(round(self.state['volume'] * 100))}%`"
             ),
             color=nextcord.Color.blurple(),
-        )
+
         try:
             await self.msg.edit(embed=embed, view=self)
         except Exception:
