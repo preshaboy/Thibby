@@ -1,7 +1,7 @@
 import nextcord
 from nextcord.ext import commands
 import asyncio
-from datetime import datetime
+from datetime import datetime, timezone
 import os
 import random
 import aiohttp
