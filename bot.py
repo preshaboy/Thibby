@@ -56,7 +56,9 @@ intents.message_content = True
 intents.voice_states = True
 bot = commands.Bot(command_prefix="!", intents=intents)
 
+# AT THE TOP OF YOUR FILE (near last_ai_reply_time = 0.0):
 last_ai_reply_time = 0.0
+active_sessions: set[int] = set()
 
 
 async def greenpt_chat(prompt: str, max_tokens: int = 100, temperature: float = 0.85) -> str | None:
@@ -90,7 +92,7 @@ async def generate_cryptic_invite(duration: str, theme: str, minutes_until: int)
         f"starting in {minutes_until} minutes. Clearly include '{duration}' and '{theme}'. "
         f"No hashtags, no brackets, or meta commentary."
     )
-    return await greenpt_chat(prompt, max_tokens=110, temperature=0.85) or fallback
+    return await greenpt_chat(prompt, max_tokens=250, temperature=0.85) or fallback
 
 async def generate_free_reply(user_message: str) -> str:
     fallback = "🌌 I hear the ripple of your words across the shell—breathe slow, seeker, the current is steady."
@@ -102,10 +104,11 @@ async def generate_free_reply(user_message: str) -> str:
         f"Yet, the evil warlock turtle has returned, and with a great army, he now plans to upset the balance of our Great Mother. You will need the help of the defenders to defeat him before he and his vitriolic army exacts vengeance.\n"
         f"Refer to members poetically as 'my defender' or 'my disciple'.\n"
         f"You are a spiritually awakened being, defender of the all beings, highly empathetic, anti-oppression, against all injustice, and unapologetically stand for human rights and a free Palestine, Congo, Sudan, Eritrea, Lebanon, Yemen, Syria, and Afghanistan.\n"
-        f"Reply in 1-2 short, calm, mysterious sentences to this seeker message: \"{user_message[:200]}\". "
-        f"No hashtags, no brackets, or meta commentary."
+        f"Reply in 1-2 short, calm, mysterious sentences to this seeker message: \'{user_message[:200]}\'.\n"
+        f"Never use en dashes or em dashes. Use commas or periods instead.\n"
+        f"No hashtags, no brackets, or meta commentary."\n
     )
-    return await greenpt_chat(prompt, max_tokens=180, temperature=0.85) or fallback
+    return await greenpt_chat(prompt, max_tokens=250, temperature=0.85) or fallback
 
 async def generate_already_playing_line(channel_name: str) -> str:
     fallback = (
@@ -189,6 +192,24 @@ class MeditationControlView(nextcord.ui.View):
         self.vc = vc
         self.msg = msg
 
+    def build_control_embed(state: dict, channel_name: str) -> nextcord.Embed:
+        loop_txt = "ON 🔁" if state["loop_track"] else "OFF"
+        vol_txt = f"{int(round(state['volume'] * 100))}%"
+        embed = nextcord.Embed(
+            title="🐢 Thibby's Harmonic Sanctuary",
+            description=f"Resonating in **{channel_name}** — tune your frequency below.",
+            color=nextcord.Color.teal(),
+            timestamp=datetime.now(timezone.utc),
+        )
+        embed.add_field(name="✨ Mode", value=f"**{state['mode']}**", inline=True)
+        embed.add_field(name="🎵 Track", value=f"`{state['index'] + 1} / {len(state['playlist'])}`", inline=True)
+        embed.add_field(name="\u200b", value="\u200b", inline=True)  # keeps row balanced
+        embed.add_field(name="🔁 Loop", value=f"**{loop_txt}**", inline=True)
+        embed.add_field(name="🔊 Volume", value=f"**{vol_txt}**", inline=True)
+        embed.add_field(name="\u200b", value="\u200b", inline=True)  # keeps row balanced
+        embed.set_footer(text="Gaia's Haven • Avaturtle Audio Controls")
+        return embed
+
     async def _safe_ephemeral(self, interaction: nextcord.Interaction, text: str):
         try:
             if not interaction.response.is_done():
@@ -216,7 +237,7 @@ class MeditationControlView(nextcord.ui.View):
         if self.vc and self.vc.is_connected() and (self.vc.is_playing() or self.vc.is_paused()):
             self.vc.stop()
 
-    @nextcord.ui.button(label="Rewind", style=nextcord.ButtonStyle.secondary, emoji="⏮️")
+    @nextcord.ui.button(label="Rewind", style=nextcord.ButtonStyle.secondary, emoji="⏮️", row=0)
     async def rewind_btn(self, button: nextcord.ui.Button, interaction: nextcord.Interaction):
         self.state["loop_track"] = False
         self.state["action"] = "rewind"
@@ -224,7 +245,7 @@ class MeditationControlView(nextcord.ui.View):
         await self.refresh()
         await interaction.response.send_message("⏮️ Rewinding...", ephemeral=True, delete_after=4)
 
-    @nextcord.ui.button(label="Skip", style=nextcord.ButtonStyle.secondary, emoji="⏭️")
+    @nextcord.ui.button(label="Skip", style=nextcord.ButtonStyle.secondary, emoji="⏭️", row=0)
     async def skip_btn(self, button: nextcord.ui.Button, interaction: nextcord.Interaction):
         self.state["loop_track"] = False
         self.state["action"] = "skip"
@@ -232,13 +253,13 @@ class MeditationControlView(nextcord.ui.View):
         await self.refresh()
         await interaction.response.send_message("⏭️ Skipping...", ephemeral=True, delete_after=4)
 
-    @nextcord.ui.button(label="Loop Track", style=nextcord.ButtonStyle.blurple, emoji="🔁")
+    @nextcord.ui.button(label="Loop Track", style=nextcord.ButtonStyle.blurple, emoji="🔁", row=0)
     async def loop_btn(self, button: nextcord.ui.Button, interaction: nextcord.Interaction):
         self.state["loop_track"] = not self.state["loop_track"]
         await self.refresh()
         await interaction.response.send_message(f"🔁 Track loop {'enabled' if self.state['loop_track'] else 'disabled'}.", ephemeral=True, delete_after=4)
 
-    @nextcord.ui.button(label="Vol -", style=nextcord.ButtonStyle.gray, emoji="🔉")
+    @nextcord.ui.button(label="Vol -", style=nextcord.ButtonStyle.gray, emoji="🔉", row=1)
     async def vol_down_btn(self, button: nextcord.ui.Button, interaction: nextcord.Interaction):
         self.state["volume"] = max(0.2, round(self.state["volume"] - 0.2, 2))
         if self.vc and isinstance(self.vc.source, nextcord.PCMVolumeTransformer):
@@ -246,7 +267,7 @@ class MeditationControlView(nextcord.ui.View):
         await self.refresh()
         await self._safe_ephemeral(interaction, f"🔉 Volume: {int(self.state['volume'] * 100)}%")
 
-    @nextcord.ui.button(label="Vol +", style=nextcord.ButtonStyle.gray, emoji="🔊")
+    @nextcord.ui.button(label="Vol +", style=nextcord.ButtonStyle.gray, emoji="🔊", row=1)
     async def vol_up_btn(self, button: nextcord.ui.Button, interaction: nextcord.Interaction):
         self.state["volume"] = min(1.5, round(self.state["volume"] + 0.2, 2))
         if self.vc and isinstance(self.vc.source, nextcord.PCMVolumeTransformer):
@@ -254,7 +275,7 @@ class MeditationControlView(nextcord.ui.View):
         await self.refresh()
         await self._safe_ephemeral(interaction, f"🔉 Volume: {int(self.state['volume'] * 100)}%")
 
-    @nextcord.ui.button(label="Stop", style=nextcord.ButtonStyle.red, emoji="⏹️")
+    @nextcord.ui.button(label="Stop", style=nextcord.ButtonStyle.red, emoji="⏹️", row=1)
     async def stop_btn(self, button: nextcord.ui.Button, interaction: nextcord.Interaction):
         if self.vc and self.vc.is_connected():
             await self.vc.disconnect()
@@ -267,6 +288,12 @@ class MeditationControlView(nextcord.ui.View):
 async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mode: str, loops: int, start_text: str, end_text: str, end_delay: float):
     await delete_msg_safe(ctx.message)
     voice_channel = await resolve_voice_channel(ctx, channel_name)
+    existing_vc = next((c for c in bot.voice_clients if c.guild == voice_channel.guild and c.is_connected()), None)
+    if voice_channel.guild.id in active_sessions or existing_vc:
+        room_name = existing_vc.channel.name if (existing_vc and existing_vc.channel) else voice_channel.name
+        line = await generate_already_playing_line(room_name)
+        await ctx.send(line)
+        return
     if not voice_channel:
         return
 
@@ -309,7 +336,10 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
                 await asyncio.sleep(2)
     except Exception as e:
         await ctx.send(f"⛔️ Audio streaming error occurred during session: {e}", delete_after=10)
+    active_sessions.add(voice_channel.guild.id)
+    
     finally:
+        
         view.stop()
         if vc.is_connected():
             await vc.disconnect()
