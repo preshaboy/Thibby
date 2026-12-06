@@ -75,8 +75,8 @@ async def greenpt_chat(prompt: str, max_tokens: int = 100, temperature: float = 
             async with session.post("https://api.greenpt.ai/v1/chat/completions", headers=headers, json=payload) as resp:
                 if resp.status == 200:
                     data = await resp.json()
-                     content = data.get("choices", [{}])[0].get("message", {}).get("content")
-                     return content.strip() if isinstance(content, str) and content.strip() else None
+                    content = data.get("choices", [{}])[0].get("message", {}).get("content")
+                    return content.strip() if isinstance(content, str) and content.strip() else None
     except Exception as e:
         print(f"GreenPT error: {e}")
     return None
