@@ -278,7 +278,7 @@ class MeditationControlView(nextcord.ui.View):
         if self.vc and self.vc.is_connected() and (self.vc.is_playing() or self.vc.is_paused()):
             self.vc.stop()
 
-    @nextcord.ui.button(label="Reverse", style=nextcord.ButtonStyle.secondary, emoji="⏮️", row=0)
+    @nextcord.ui.button(label="Previous", style=nextcord.ButtonStyle.secondary, emoji="⏮️", row=0)
     async def rewind_btn(self, button: nextcord.ui.Button, interaction: nextcord.Interaction):
         now = asyncio.get_running_loop().time()
         if now - self.state.get("last_seek", 0.0) < 0.8:
