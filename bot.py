@@ -330,7 +330,7 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
         return
 
     active_sessions.add(voice_channel.guild.id)
-    state = {"mode": mode, "playlist": playlist, "index": 0, "loop_track": False, "volume": 1.0, "action": None, "last_seek": 0.0"}
+    state = {"mode": mode, "playlist": playlist, "index": 0, "loop_track": False, "volume": 1.0, "action": None, "last_seek": 0.0}
     embed = build_control_embed(state, voice_channel.name)
     panel_msg = await voice_channel.send(embed=embed)
     view = MeditationControlView(state, vc, panel_msg, voice_channel.name)
