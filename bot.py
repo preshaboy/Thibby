@@ -110,7 +110,7 @@ async def generate_cryptic_invite(duration: str, theme: str, minutes_until: int)
 
     prompt = (
         f"You are Thibby the Galactic Avatar Turtle (Avaturtle) on Gaia's Haven. "
-        f"Write a short, mysterious, cryptic 2-sentence invitation summoning seekers to a voice meditation "
+        f"Write a short, mysterious, poetic 2-sentence invitation summoning seekers to a voice meditation "
         f"starting in {minutes_until} minutes. You MUST clearly include the exact duration '{duration}' "
         f"and the exact theme '{theme}'. No hashtags, no brackets, no meta commentary."
     )
@@ -251,6 +251,17 @@ class MeditationControlView(nextcord.ui.View):
         self.vc = vc
         self.loop_current = False
 
+    @nextcord.ui.button(label="Rewind", style=nextcord.ButtonStyle.secondary, emoji="⏮️")
+    async def rewind_button(self, button: nextcord.ui.Button, interaction: nextcord.Interaction):
+        if not self.vc or not self.vc.is_connected():
+            await interaction.response.send_message("🧿 I am not in a voice channel right now.", ephemeral=True)
+            return
+        self.state["loop_track"] = False
+        self.state["action"] = "rewind"
+        if self.vc.is_playing() or self.vc.is_paused():
+            self.vc.stop()
+        await interaction.response.send_message("⏮️ Rewinding to the previous frequency...", ephemeral=True)
+
     @nextcord.ui.button(label="Skip", style=nextcord.ButtonStyle.secondary, emoji="⏭️")
     async def skip_button(self, button: nextcord.ui.Button, interaction: nextcord.Interaction):
         if self.vc and self.vc.is_connected() and (self.vc.is_playing() or self.vc.is_paused()):
@@ -275,6 +286,22 @@ class MeditationControlView(nextcord.ui.View):
             self.stop()
         else:
             await interaction.response.send_message("🧿 I am not in a voice channel, seeker.", ephemeral=True, delete_after=5)
+  
+    @nextcord.ui.button(label="Vol -", style=nextcord.ButtonStyle.gray, emoji="🔉")
+    async def vol_down_btn(self, button: nextcord.ui.Button, interaction: nextcord.Interaction):
+        self.state["volume"] = max(0.2, round(self.state["volume"] - 0.2, 2))
+        if self.vc and self.vc.source and isinstance(self.vc.source, nextcord.PCMVolumeTransformer):
+            self.vc.source.volume = self.state["volume"]
+        await self._refresh_embed()
+        await interaction.response.send_message(f"🔉 Volume: {int(self.state['volume'] * 100)}%", ephemeral=True, delete_after=4)
+
+    @nextcord.ui.button(label="Vol +", style=nextcord.ButtonStyle.gray, emoji="🔊")
+    async def vol_up_btn(self, button: nextcord.ui.Button, interaction: nextcord.Interaction):
+        self.state["volume"] = min(1.5, round(self.state["volume"] + 0.2, 2))
+        if self.vc and self.vc.source and isinstance(self.vc.source, nextcord.PCMVolumeTransformer):
+            self.vc.source.volume = self.state["volume"]
+        await self._refresh_embed()
+        await interaction.response.send_message(f"🔊 Volume: {int(self.state['volume'] * 100)}%", ephemeral=True, delete_after=4)
         
 @bot.command()
 async def star(ctx, *, channel_name: str = None):
