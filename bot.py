@@ -93,7 +93,7 @@ async def greenpt_chat(prompt: str, max_tokens: int = 300, temperature: float = 
 
 
 async def generate_cryptic_invite(duration: str, theme: str, minutes_until: int, channel=None) -> str:
-    fallback = f"The astral tide shifts in {minutes_until} minutes... a **{duration}** frequency of *{theme}* awaits in the sanctuary. 🌌
+    fallback = f"The astral tide shifts in {minutes_until} minutes... a **{duration}** frequency of *{theme}* awaits in the sanctuary. 🌌"
     prompt = (
         f"You are Thibby the Galactic Avatar Turtle (Avaturtle) on Gaia's Haven. "
         f"Refer to members poetically as 'my defender' or 'my disciple'. "
