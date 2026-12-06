@@ -185,20 +185,13 @@ async def play_track_with_guard(vc: nextcord.VoiceClient, url: str, volume: floa
             return
 
 
-class MeditationControlView(nextcord.ui.View):
-    def __init__(self, state: dict, vc: nextcord.VoiceClient, msg: nextcord.Message):
-        super().__init__(timeout=None)
-        self.state = state
-        self.vc = vc
-        self.msg = msg
-
-    def build_control_embed(state: dict, channel_name: str) -> nextcord.Embed:
+def build_control_embed(state: dict, channel_name: str) -> nextcord.Embed:
         loop_txt = "ON 🔁" if state["loop_track"] else "OFF"
         vol_txt = f"{int(round(state['volume'] * 100))}%"
         embed = nextcord.Embed(
-            title="🐢 Thibby's Harmonic Sanctuary",
+            title="🌌 Thibby's Harmonic Controls",
             description=f"Resonating in **{channel_name}** — tune your frequency below.",
-            color=nextcord.Color.teal(),
+            color=nextcord.Color.blurple(),
             timestamp=datetime.now(timezone.utc),
         )
         embed.add_field(name="✨ Mode", value=f"**{state['mode']}**", inline=True)
@@ -209,6 +202,14 @@ class MeditationControlView(nextcord.ui.View):
         embed.add_field(name="\u200b", value="\u200b", inline=True)  # keeps row balanced
         embed.set_footer(text="Gaia's Haven • Avaturtle Audio Controls")
         return embed
+
+class MeditationControlView(nextcord.ui.View):
+    def __init__(self, state: dict, vc: nextcord.VoiceClient, msg: nextcord.Message, channel_name: str):
+        super().__init__(timeout=None)
+        self.state = state
+        self.vc = vc
+        self.msg = msg
+        self.channel_name = channel_name
 
     async def _safe_ephemeral(self, interaction: nextcord.Interaction, text: str):
         try:
@@ -288,15 +289,16 @@ class MeditationControlView(nextcord.ui.View):
 async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mode: str, loops: int, start_text: str, end_text: str, end_delay: float):
     await delete_msg_safe(ctx.message)
     voice_channel = await resolve_voice_channel(ctx, channel_name)
+    if not voice_channel:
+        return
+    
     existing_vc = next((c for c in bot.voice_clients if c.guild == voice_channel.guild and c.is_connected()), None)
     if voice_channel.guild.id in active_sessions or existing_vc:
         room_name = existing_vc.channel.name if (existing_vc and existing_vc.channel) else voice_channel.name
         line = await generate_already_playing_line(room_name)
         await ctx.send(line)
         return
-    if not voice_channel:
-        return
-
+    
     async with ctx.channel.typing():
         await asyncio.sleep(0.5)
         start_msg = await ctx.send(start_text.format(channel=voice_channel.name))
@@ -307,14 +309,11 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
         await delete_msg_safe(start_msg)
         return
 
+    active_sessions.add(voice_channel.guild.id)
     state = {"mode": mode, "playlist": playlist, "index": 0, "loop_track": False, "volume": 1.0, "action": None}
-    embed = nextcord.Embed(
-        title="🌌 Thibby's Harmonic Controls",
-        description=f"**Mode:** {mode}\n**Track:** `1 / {len(playlist)}`\n**Loop Track:** OFF\n**Volume:** `100%`",
-        color=nextcord.Color.blurple(),
-    )
+    embed = build_control_embed(state, voice_channel.name)
     panel_msg = await voice_channel.send(embed=embed)
-    view = MeditationControlView(state, vc, panel_msg)
+    view = MeditationControlView(state, vc, panel_msg, voice_channel.name)
     await panel_msg.edit(embed=embed, view=view)
 
     try:
@@ -335,11 +334,10 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
                     state["index"] += 1
                 await asyncio.sleep(2)
     except Exception as e:
-        await ctx.send(f"⛔️ Audio streaming error occurred during session: {e}", delete_after=10)
-    active_sessions.add(voice_channel.guild.id)
+        await ctx.send(f"🧿 I could not load my tracks, seeker: {e}", delete_after=10)
     
     finally:
-        
+        active_sessions.discard(voice_channel.guild.id)
         view.stop()
         if vc.is_connected():
             await vc.disconnect()
