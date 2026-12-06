@@ -116,7 +116,7 @@ async def generate_already_playing_line(channel_name: str) -> str:
         f"Write a short, poetic, mysterious 1-2 sentence reply telling them you are already playing there and inviting them to join that channel. "
         f"No hashtags, no brackets, no meta commentary."
     )
-    return await greenpt_chat(prompt, max_tokens=160, temperature=0.85) or fallback
+    return await greenpt_chat(prompt, max_tokens=250, temperature=0.85) or fallback
 
 
 async def delete_msg_safe(msg, delay: float = 0):
