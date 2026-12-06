@@ -57,9 +57,10 @@ intents.message_content = True
 intents.voice_states = True
 bot = commands.Bot(command_prefix="!", intents=intents)
 
-# AT THE TOP OF YOUR FILE (near last_ai_reply_time = 0.0):
+
 last_ai_reply_time = 0.0
 active_sessions: set[int] = set()
+stopped_early: set[int] = set()
 
 
 async def greenpt_chat(prompt: str, max_tokens: int = 300, temperature: float = 0.85, channel=None) -> str | None:
@@ -347,18 +348,22 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
         await ctx.send(f"🧿 I could not load my tracks, seeker: {e}", delete_after=10)
     
     finally:
-        active_sessions.discard(voice_channel.guild.id)
+        guild_id = voice_channel.guild.id
+        was_stopped = guild_id in stopped_early
+        stopped_early.discard(guild_id)
+        active_sessions.discard(guild_id)
         view.stop()
         if vc.is_connected():
             await vc.disconnect()
         await delete_msg_safe(panel_msg)
         await delete_msg_safe(start_msg)
-        end_msg = await ctx.send(end_text)
-        await delete_msg_safe(end_msg, delay=end_delay)
+        if not was_stopped:
+            end_msg = await ctx.send(end_text)
+            await delete_msg_safe(end_msg, delay=end_delay)
 
 
 @bot.command()
-async def star(ctx, *, channel_name: str = None):
+async def moon(ctx, *, channel_name: str = None):
     await delete_msg_safe(ctx.message)
     voice_channel = await resolve_voice_channel(ctx, channel_name)
     if not voice_channel:
@@ -366,7 +371,7 @@ async def star(ctx, *, channel_name: str = None):
 
     track = random.choice(GUIDED_MEDITATION)
     start_msg = await ctx.send(
-        f"⭐ **{track['duration']}** — *{track['theme']}*.\n"
+        f"**{track['theme']}**, a *{track['duration']}*.\n"
         f"Step into **{voice_channel.name}** if your spirit calls you..."
     )
     try:
@@ -420,6 +425,8 @@ async def stop(ctx):
     async with ctx.channel.typing():
         await asyncio.sleep(1)
         if ctx.voice_client:
+            if ctx.guid:
+                stopped_early.add(ctx.guild.id)
             await ctx.voice_client.disconnect()
             msg = await ctx.send("🪬 Asé. Our journey ended early. The Avaturtle will return.")
         else:
