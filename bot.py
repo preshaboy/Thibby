@@ -125,7 +125,7 @@ async def generate_free_reply(user_message: str, channel=None) -> str:
 
 async def generate_already_playing_line(channel_name: str, channel=None) -> str:
     fallback = (
-        f"The shell is already humming in **{channel_name}**, seeker—slip into the current and let the resonance carry you without breaking the tide.🐢🌌"
+        f"The shell is already humming in **{channel_name}**, seeker. Slip into the current and let the resonance carry you without breaking the tide.🐢🌌"
     )
     prompt = (
         f"You are Thibby the Galactic Avatar Turtle (Avaturtle) on Gaia's Haven. " 
@@ -202,7 +202,7 @@ def build_control_embed(state: dict, channel_name: str) -> nextcord.Embed:
     loop_txt = "ON ♾️" if state["loop_track"] else "OFF"
     vol_txt = f"{int(round(state['volume'] * 100))}%"
     embed = nextcord.Embed(
-        title="Thibby's Harmonic Controls <:trappedthib:1573510206506406049> 🌌",
+        title="Thibby's Harmonic Controls <:trappedthib:1573510206506406049>",
         description=(
             f"Resonating in **{channel_name}** — tune your frequency below.\n\n"
             f"🌕 **Mode:** {state['mode']}\n"
@@ -247,7 +247,7 @@ class MeditationControlView(nextcord.ui.View):
         if self.vc and self.vc.is_connected() and (self.vc.is_playing() or self.vc.is_paused()):
             self.vc.stop()
 
-    @nextcord.ui.button(label="Rewind", style=nextcord.ButtonStyle.secondary, emoji="⏮️", row=0)
+    @nextcord.ui.button(label="Back", style=nextcord.ButtonStyle.secondary, emoji="⏮️", row=0)
     async def rewind_btn(self, button: nextcord.ui.Button, interaction: nextcord.Interaction):
         self.state["loop_track"] = False
         self.state["action"] = "rewind"
@@ -505,7 +505,7 @@ async def on_message(message):
     mentioned = bot.user in message.mentions
     if mentioned or any(w in lower for w in ("thibby", "thibodeaux", "meditation", "sleep", "meditate", "avaturtle")):
         try:
-            await message.add_reaction(random.choice(["💜", "🌌", "🪻", "🪷", "🔮", "🎆"]))
+            await message.add_reaction(random.choice(["💜", "🌌", "🪻", "🪷", "🔮", "🎆", "<:trappedthib:1573510206506406049>", "<:bbythib:1567141373524844564>"]))
         except Exception as e:
             print(f"Failed to add reaction: {e}")
 
