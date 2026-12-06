@@ -478,7 +478,6 @@ async def on_message(message):
         if reply:
             last_ai_reply_time = now_ts
             ai_msg = await message.channel.send(reply)
-            await
 
 
 @bot.event
