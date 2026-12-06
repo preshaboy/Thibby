@@ -137,18 +137,31 @@ async def connect_clean(voice_channel: nextcord.VoiceChannel):
 
 
 async def play_track_with_guard(vc: nextcord.VoiceClient, url: str, volume: float = 1.0):
+    if not vc or not vc.is_connected():
+        return
     raw = nextcord.FFmpegPCMAudio(url, **FFMPEG_OPTIONS)
     source = nextcord.PCMVolumeTransformer(raw, volume=volume)
-    vc.play(source)
-    while vc.is_playing() or vc.is_paused():
+    try:
+        vc.play(source)
+    except OSError as e:
+        print(f"Voice socket closed before play: {e}")
+        return
+
+    while True:
         await asyncio.sleep(1)
-        if not vc.is_connected():
+        try:
+            if not vc.is_connected():
+                return
+            if not (vc.is_playing() or vc.is_paused()):
+                return
+            if vc.channel and (not vc.channel.members or len(vc.channel.members) <= 1):
+                if vc.is_playing():
+                    vc.pause()
+                    await asyncio.sleep(0.1)
+                    vc.resume()
+        except OSError as e:
+            print(f"Voice socket error during playback: {e}")
             return
-        if vc.channel and (not vc.channel.members or len(vc.channel.members) <= 1):
-            if vc.is_playing():
-                vc.pause()
-                await asyncio.sleep(0.1)
-                vc.resume()
 
 
 class MeditationControlView(nextcord.ui.View):
