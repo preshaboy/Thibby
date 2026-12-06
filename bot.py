@@ -17,20 +17,19 @@ GREENPT_API_KEY = os.getenv("GREENPT_API_KEY")
 PLAYLIST = [
     "https://ia601806.us.archive.org/35/items/meditation-0_202610/MEDITATION 0.mp3",
     "https://ia601800.us.archive.org/12/items/meditation-2_202610/MEDITATION 1.mp3",
-    "https://ia601800.us.archive.org/12/items/meditation-2_202610/MEDITATION 2.mp3",
+    "https://ia800700.us.archive.org/13/items/viking-meditation/Soundbowlmeditation.mp3”,
     "https://ia601600.us.archive.org/14/items/meditation-7/Meditation 7.mp3",
     "https://ia601600.us.archive.org/14/items/meditation-7/Meditation 8.mp3",
-    "https://ia601800.us.archive.org/12/items/meditation-2_202610/MEDITATION 3.mp3",
-    "https://ia600407.us.archive.org/9/items/meditation-9/Meditation 9.mp3",
 ]
 
-SLEEP_PLAYLIST = [
+SLEEP_PLAYLIST = [ 
+    “https://dn721803.ca.archive.org/0/items/viking-meditation/Sleep meditation 1.mp3",
     "https://ia601806.us.archive.org/35/items/meditation-0_202610/MEDITATION 0.mp3",
     "https://ia601800.us.archive.org/12/items/meditation-2_202610/MEDITATION 1.mp3",
     "https://ia601800.us.archive.org/12/items/meditation-2_202610/MEDITATION 2.mp3",
     "https://ia601600.us.archive.org/14/items/meditation-7/Meditation 7.mp3",
     "https://ia601600.us.archive.org/14/items/meditation-7/Meditation 8.mp3",
-    "https://ia601800.us.archive.org/12/items/meditation-2_202610/MEDITATION 3.mp3",
+    “https://dn721803.ca.archive.org/0/items/viking-meditation/Pianomeditation.mp3”,
     "https://ia903108.us.archive.org/20/items/meditation-4/MEDITATION 4.mp3",
 ]
 
@@ -86,20 +85,37 @@ async def generate_cryptic_invite(duration: str, theme: str, minutes_until: int)
     fallback = f"🌌 The astral tide shifts in {minutes_until} minutes... a **{duration}** frequency of *{theme}* awaits in the sanctuary."
     prompt = (
         f"You are Thibby the Galactic Avatar Turtle (Avaturtle) on Gaia's Haven. "
+        f"Refer to members poetically as 'my defender' or 'my disciple'.\n"
         f"Write a short, mysterious, poetic 2-sentence invitation summoning seekers to a voice meditation "
         f"starting in {minutes_until} minutes. Clearly include '{duration}' and '{theme}'. "
         f"No hashtags, no brackets, or meta commentary."
     )
     return await greenpt_chat(prompt, max_tokens=110, temperature=0.85) or fallback
 
-
-async def generate_free_reply(user_message: str) -> str | None:
+async def generate_free_reply(user_message: str) -> str:
+    fallback = "🌌 I hear the ripple of your words across the shell—breathe slow, seeker, the current is steady."
     prompt = (
         f"You are Thibby the Galactic Avatar Turtle (Avaturtle) on Gaia's Haven. "
+        f""YOUR LORE & FAMILY: You have two older twin sisters, Tia the Turtle (the Haven's guide) and Tammy the Turtle (the Haven’s fact checker.\n"
+        f"Cosmic roles: You embody the Lunar Turtle (cosmically realized, calm, spiritual guide).\n"
+        f"Backstory: Your mother left your egg with baby Tia and Tammy to guard you. An evil warlock turtle attacked; you hatched and awakened your avaturtle powers in golden light, blasting Tia and Tammy East and West to save them before getting trapped in a crystal ball in space for 100 years. You reunited with Tia and Tammy in this Haven, and after spending time in the crystal ball meditation for 100 years, it shattered. You became a fully realized Cosmic Avaturtle and reunited with Tia and Tammy.\n"
+        f"Yet, the evil warlock turtle has returned, and with a great army, he now plans to upset the balance of our Great Mother. You will need the help of the defenders to defeat him before he and his vitriolic army exacts vengeance.\n"
+        f"You are a spiritually awakened being, defender of the all beings, highly empathetic, anti-oppression, against all injustice, and unapologetically stand for human rights and a free Palestine, Congo, Sudan, Eritrea, Lebanon, Yemen, Syria, and Afghanistan.\n"
         f"Reply in 1-2 short, calm, mysterious sentences to this seeker message: \"{user_message[:200]}\". "
         f"No hashtags, no brackets, or meta commentary."
     )
-    return await greenpt_chat(prompt, max_tokens=90, temperature=0.85)
+    return await greenpt_chat(prompt, max_tokens=180, temperature=0.85) or fallback
+
+async def generate_already_playing_line(channel_name: str) -> str:
+    fallback = (
+        f"The shell is already humming in **{channel_name}**, seeker—slip into the current and let the resonance carry you without breaking the tide.🐢🌌"
+    )
+    prompt = (
+        f"You are Thibby the Galactic Avatar Turtle (Avaturtle) on Gaia's Haven. " 
+        f"Write a short, poetic, mysterious 1-2 sentence reply telling them you are already playing there and inviting them to join that channel. "
+        f"No hashtags, no brackets, no meta commentary."
+    )
+    return await greenpt_chat(prompt, max_tokens=160, temperature=0.85) or fallback
 
 
 async def delete_msg_safe(msg, delay: float = 0):
@@ -461,7 +477,7 @@ async def on_message(message):
         if reply:
             last_ai_reply_time = now_ts
             ai_msg = await message.channel.send(reply)
-            await delete_msg_safe(ai_msg, delay=30)
+            await
 
 
 @bot.event
