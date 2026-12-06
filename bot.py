@@ -4,6 +4,8 @@ import asyncio
 import datetime
 import os
 import random
+from openai import OpenAI
+import aiohttp
 
 # --- MOBILE SECURE CONFIGURATION ---
 # We use os.environ to keep your token hidden safely in Railway settings!
@@ -35,6 +37,107 @@ SLEEP_PLAYLIST = [
     "https://ia903108.us.archive.org/20/items/meditation-4/MEDITATION 4.mp3",
 ]
 
+GUIDED_MEDITATION = [
+    {
+        "url": "https://ia601800.us.archive.org/12/items/meditation-2_202610/MEDITATION%202.mp3",
+        "duration": "5 Minute",
+        "theme": "Heart-Brain Cohesion",
+    },
+    {
+        "url": "https://ia601800.us.archive.org/12/items/meditation-2_202610/MEDITATION%203.mp3",
+        "duration": "5 Minute",
+        "theme": "Global Healing Meditation",
+    },
+    {
+        "url": "https://ia600700.us.archive.org/13/items/viking-meditation/3%20Minute%20Breathing%20Meditation.mp3",
+        "duration": "3 Minute",
+        "theme": "Breathing Meditation",
+    },
+    {
+        "url": "https://dn721803.ca.archive.org/0/items/viking-meditation/5%20Minute%20Body%20Scan%20Meditation.mp3",
+        "duration": "5 Minute",
+        "theme": "Body Scan Meditation",
+    },
+    {
+        "url": "https://dn721803.ca.archive.org/0/items/viking-meditation/An%20Honest%20Meditation.mp3",
+        "duration": "2 Minute",
+        "theme": "A Very Honest Meditation",
+    },
+    {
+        "url": "https://dn721803.ca.archive.org/0/items/viking-meditation/Breathing%20Meditation.mp3",
+        "duration": "5 Minute",
+        "theme": "Breathing Meditation",
+    },
+    {
+        "url": "https://dn721803.ca.archive.org/0/items/viking-meditation/Nesso.mp3",
+        "duration": "7 Minute",
+        "theme": "A Neopaganfolk & Viking Meditation",
+    },
+    {
+        "url": "https://dn721803.ca.archive.org/0/items/viking-meditation/Overcome%20Imposter%20Syndrome%205%20Min%20Meditation.mp3",
+        "duration": "5 Minute",
+        "theme": "Overcome Imposter Syndrome Meditation",
+    },
+    {
+        "url": "https://dn721803.ca.archive.org/0/items/viking-meditation/Yoga%20Meditation%20.mp3",
+        "duration": "6 Minute",
+        "theme": "Guided Yoga Meditation",
+    },
+    {
+        "url": "https://dn721803.ca.archive.org/0/items/viking-meditation/SpongeBob%20Meditation%20.mp3",
+        "duration": "2 Minute",
+        "theme": "SpongeBob Meditation",
+    },
+]
+
+GREENPT_API_KEY = os.getenv("GREENPT_API_KEY")
+
+async def generate_cryptic_invite(duration: str, theme: str, minutes_until: int) -> str:
+    fallback = (
+        f"🌌 The astral tide shifts in {minutes_until} minutes... "
+        f"a **{duration}** frequency of *{theme}* awaits in the sanctuary."
+    )
+
+    # Pick whichever Green AI provider key you added to Railway
+    if GREENPT_API_KEY:
+        api_url = "https://api.greenpt.ai/v1/chat/completions"
+        api_key = GREENPT_API_KEY
+        model = "glm-5.3-flash"
+    else:
+        return fallback
+
+    prompt = (
+        f"You are Thibby the Galactic Turtle on Gaia's Haven server. "
+        f"Write a short, mysterious, cryptic 2-sentence invitation summoning seekers to a voice meditation "
+        f"starting in {minutes_until} minutes. You MUST clearly include the exact duration '{duration}' "
+        f"and the exact theme '{theme}'. No hashtags, no brackets, no meta commentary."
+    )
+
+    headers = {
+        "Authorization": f"Bearer {api_key}",
+        "Content-Type": "application/json",
+    }
+    payload = {
+        "model": model,
+        "messages": [{"role": "user", "content": prompt}],
+        "max_tokens": 110,
+        "temperature": 0.85,
+    }
+
+    try:
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=8)) as session:
+            async with session.post(api_url, headers=headers, json=payload) as resp:
+                if resp.status == 200:
+                    data = await resp.json()
+                    text = data["choices"][0]["message"]["content"].strip()
+                    if text:
+                        return text
+    except Exception as e:
+        print(f"Green AI fallback triggered: {e}")
+
+    return fallback
+
+
 # Track playlist position
 current_track_index = 0
 
@@ -48,144 +151,96 @@ FFMPEG_OPTIONS = {
     'options': '-vn'
 }
 
-async def play_meditation():
+async def run_guided_session(track: dict, lead_minutes: int):
     text_channel = bot.get_channel(TEXT_CHANNEL_ID)
     voice_channel = bot.get_channel(VOICE_CHANNEL_ID)
-    
     if not text_channel or not voice_channel:
-        print("Error: Could not find channels. Check your IDs.")
         return
 
-    # 1. Ping role
-    start_msg = await text_channel.send(f"Asé <@&1563428437513740418>. Daily meditation begins now. Join me in the voice channel...")
+    # Don't interrupt an active !ase or !sleep session
+    if voice_channel.guild.voice_client and voice_channel.guild.voice_client.is_connected():
+        print("I am already in a healing theta session. The Avaturtle will return.")
+        return
 
-    # 2. Join voice channel
+    cryptic_text = await generate_cryptic_invite(track["duration"], track["theme"], lead_minutes)
+    warning_msg = await text_channel.send(
+        f"<@&1563428437513740418>\n{cryptic_text}\n\n"
+        f"*React with 🌙 for rollcall if you're entering **{voice_channel.name}** or tuning in from afar.*"
+    )
+    try:
+        await warning_msg.add_reaction("🌙")
+    except Exception:
+        pass
+
+    # Wait 5-10 minutes before joining voice
+    await asyncio.sleep(lead_minutes * 60)
+
+    # Re-check that a manual !ase or !sleep didn't start during the countdown
+    if voice_channel.guild.voice_client and voice_channel.guild.voice_client.is_connected():
+        return
+
     try:
         vc = await voice_channel.connect()
     except Exception as e:
-        print(f"Failed to join voice channel: {e}")
+        print(f"Guided session failed to connect: {e}")
         return
 
-    # 3. Stream all Internet Archive tracks back-to-back, repeating the list 1x total
-    try: 
-        for loop_count in range(2):
-            print(f"Starting playlist cycle {loop_count + 1} of 1...")
-            
-            for track_index in range(len(PLAYLIST)):
-                # If the bot is manually kicked or stopped early, kill the loop instantly
-                if not vc.is_connected():
-                    print("The Avaturtle was disconnected from voice channel. Stopping playback.")
-                    return
-                    
-                stream_url = PLAYLIST[track_index]
-                audio_source = nextcord.FFmpegPCMAudio(stream_url, **FFMPEG_OPTIONS)
-                vc.play(audio_source)
-                
-                # Sleep and wait for the track to finish streaming completely
-                while vc.is_playing(): 
-                    await asyncio.sleep(1)
-                if not vc.channel.members or len(vc.channel.members) <= 1: # Only the bot is left
-                    vc.pause()
-                    await asyncio.sleep(0.1)
-                    vc.resume()
-                # Tiny 2-second breathing window pause between files
-                await asyncio.sleep(2)
-                
-        await vc.disconnect()
-        
-        # Delete the start announcement now that meditation is over
-        if start_msg:
-            try:
-                await start_msg.delete()
-            except Exception as e:
-                print(f"Failed to delete start message: {e}")
-                
-        
-        # ✨ CLOSING STATEMENT ADDED HERE ✨
-        if text_channel:
-            async with text_channel.typing():
-                await asyncio.sleep(1)
-                end_msg = await text_channel.send("🌑 Our journey is complete. May peace be upon your path! Asé.")
-                
-                # Wait 15 seconds so people can see it, then wipe it clean
-                await asyncio.sleep(15)
-                try:
-                    await end_msg.delete()
-                except Exception as e:
-                    print(f"Failed to delete closing message: {e}")
-            
-    except Exception as e: 
-        print(f"Error during playback: {e}")
-        await text_channel.send("🌀 Couldn't load the meditation track today.")
-
-    # 4. Disconnect cleanly when all cycles finish
     try:
-        await vc.disconnect()
-    except:
-        pass
+        audio_source = nextcord.FFmpegPCMAudio(track["url"], **FFMPEG_OPTIONS)
+        vc.play(audio_source)
 
-async def meditation_scheduler(): 
-    await bot.wait_until_ready()
-    print("Scheduler tracking system activated...")
-    
-    # Trackers to block duplicate alerts in the same minute
-    last_triggered_minute = ""
-    last_warning_minute = ""
-    last_15min_warning_minute = ""
-    
-    active_reminders = []
-    
-    while not bot.is_closed(): 
-        now = datetime.datetime.now().strftime("%H:%M")
-        text_channel = bot.get_channel(TEXT_CHANNEL_ID)
-        
-        reminder_message = None # Store reference globally or inside your scheduler
-        
-        # 📢 30-Minute Early Reminder Check (Fires at 08:30, 16:30, 00:30 UTC)
-        if now in ["01:30"]:
-            if last_warning_minute != now:
-                last_warning_minute = now
-                if text_channel:
-                    async with text_channel.typing():
-                        await asyncio.sleep(1.5)
-                        msg = await text_channel.send(f"""🔔 Reminder <@&1563428437513740418>: Our collective meditation starts in **30 Minutes**! Empty your mind.  
-
-Our session lasts 30 mins. Do not worry if you missed it, my disciple. Just say "*!ase*". 🌌""")
-                        active_reminders.append(msg)
-
-        # 📢 15-Minute Early Reminder Check
-        if now in ["01:45"]:
-            if last_15min_warning_minute != now:
-                last_15min_warning_minute = now
-                if text_channel:
-                    msg = await text_channel.send(f"🔔 Reminder <@&1563428437513740418>: Meditation starts in **15 minutes**! Let us elevate Earth's resonance collectively.")
-                    active_reminders.append(msg)
-
-        
-        # 🧘‍♂️ Session Commencement Check (Fires at 09:00, 17:00, 01:00 UTC)
-        if now in ["02:00"]:
-            if last_triggered_minute != now:
-                last_triggered_minute = now
-                
-                 # Delete the reminder message if it exists
-                for msg in active_reminders:
-                    try:
-                        await msg.delete()
-                    except Exception as e:
-                        print(f"Failed to delete reminder message: {e}")
-                active_reminders.clear() # Clear out the list
-                
-                await play_meditation()
-                
-        # Reset memory arrays once time coordinates shift
-        if now not in ["02:00"]:
-            last_triggered_minute = ""
-        if now not in ["01:30"]:
-            last_warning_minute = ""
-        if now not in ["01:45"]:
-            last_15min_warning_minute = ""
-            
+        while vc.is_playing():
+            await asyncio.sleep(1)
+            if not vc.channel.members or len(vc.channel.members) <= 1:
+                vc.pause()
+                await asyncio.sleep(0.1)
+                vc.resume()
+    finally:
+        if vc.is_connected():
+            await vc.disconnect()
+        try:
+            await warning_msg.delete()
+        except Exception:
+            pass
+        end_msg = await text_channel.send(
+            f"🌑 The **{track['duration']}** passage (*{track['theme']}*) has dissolved back into the ether. Asé."
+        )
         await asyncio.sleep(15)
+        try:
+            await end_msg.delete()
+        except Exception:
+            pass
+
+
+async def random_guided_scheduler():
+    await bot.wait_until_ready()
+    scheduled_day = None
+    daily_times = []
+
+    while not bot.is_closed():
+        now_utc = datetime.utcnow()
+        today_str = now_utc.strftime("%Y-%m-%d")
+
+        # Pick 1 to 3 random HH:MM times once per day (spaced at least 2 hours apart)
+        if scheduled_day != today_str:
+            scheduled_day = today_str
+            count = random.randint(1, 3)
+            chosen_minutes = []
+            while len(chosen_minutes) < count:
+                candidate = random.randint(0, 23 * 60 + 59)
+                if all(abs(candidate - m) >= 120 for m in chosen_minutes):
+                    chosen_minutes.append(candidate)
+            daily_times = sorted(f"{m // 60:02d}:{m % 60:02d}" for m in chosen_minutes)
+            print(f"Today's random Thibby guided sessions (UTC): {daily_times}")
+
+        current_hhmm = now_utc.strftime("%H:%M")
+        if current_hhmm in daily_times:
+            daily_times.remove(current_hhmm)
+            track = random.choice(GUIDED_MEDITATION)
+            lead_minutes = random.randint(5, 10)
+            bot.loop.create_task(run_guided_session(track, lead_minutes))
+
+        await asyncio.sleep(30)
         
 @bot.command()
 async def ase(ctx, *, channel_name: str = None):
