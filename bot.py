@@ -238,7 +238,7 @@ def build_control_embed(state: dict, channel_name: str) -> nextcord.Embed:
             f"Resonating in **{channel_name}**.{quote_block}\n\n"
             f"🌕 **Mode:** {state['mode']}\n"
             f"🎼 **Track:** `{state['index'] + 1} / {len(state['playlist'])}`\n"
-            f"♾️ **Loop:** {loop_txt}\n"
+            f"💫 **Loop:** {loop_txt}\n"
             f"🔊 **Volume:** {vol_txt}"
         ),
         color=0x5e11f7,
@@ -278,7 +278,7 @@ class MeditationControlView(nextcord.ui.View):
         if self.vc and self.vc.is_connected() and (self.vc.is_playing() or self.vc.is_paused()):
             self.vc.stop()
 
-    @nextcord.ui.button(label="Previous", style=nextcord.ButtonStyle.secondary, emoji="⏮️", row=0)
+    @nextcord.ui.button(label="Back", style=nextcord.ButtonStyle.secondary, emoji="⏮️", row=0)
     async def rewind_btn(self, button: nextcord.ui.Button, interaction: nextcord.Interaction):
         now = asyncio.get_running_loop().time()
         if now - self.state.get("last_seek", 0.0) < 0.8:
@@ -290,7 +290,7 @@ class MeditationControlView(nextcord.ui.View):
         await self.refresh()
         await interaction.response.send_message("⏮️ Rewinding...", ephemeral=True, delete_after=4)
 
-    @nextcord.ui.button(label="Forward", style=nextcord.ButtonStyle.secondary, emoji="⏭️", row=0)
+    @nextcord.ui.button(label="Skip", style=nextcord.ButtonStyle.secondary, emoji="⏭️", row=0)
     async def skip_btn(self, button: nextcord.ui.Button, interaction: nextcord.Interaction):
         self.state["loop_track"] = False
         self.state["action"] = "skip"
@@ -304,7 +304,7 @@ class MeditationControlView(nextcord.ui.View):
         await self.refresh()
         await interaction.response.send_message(f"💫 Track loop {'enabled' if self.state['loop_track'] else 'disabled'}.", ephemeral=True, delete_after=4)
 
-    @nextcord.ui.button(label="Volume -", style=nextcord.ButtonStyle.gray, emoji="🔉", row=1)
+    @nextcord.ui.button(label="Vol -", style=nextcord.ButtonStyle.gray, emoji="🔉", row=1)
     async def vol_down_btn(self, button: nextcord.ui.Button, interaction: nextcord.Interaction):
         self.state["volume"] = max(0.2, round(self.state["volume"] - 0.2, 2))
         if self.vc and isinstance(self.vc.source, nextcord.PCMVolumeTransformer):
@@ -312,7 +312,7 @@ class MeditationControlView(nextcord.ui.View):
         await self.refresh()
         await self._safe_ephemeral(interaction, f"🔉 Volume: {int(self.state['volume'] * 100)}%")
 
-    @nextcord.ui.button(label="Volume +", style=nextcord.ButtonStyle.gray, emoji="🔊", row=1)
+    @nextcord.ui.button(label="Vol +", style=nextcord.ButtonStyle.gray, emoji="🔊", row=1)
     async def vol_up_btn(self, button: nextcord.ui.Button, interaction: nextcord.Interaction):
         self.state["volume"] = min(1.5, round(self.state["volume"] + 0.2, 2))
         if self.vc and isinstance(self.vc.source, nextcord.PCMVolumeTransformer):
@@ -447,7 +447,7 @@ async def sleep(ctx, *, channel_name: str = None):
         channel_name,
         SLEEP_PLAYLIST,
         mode="8-Hour Sleep Field",
-        loops=32,
+        loops=18,
         start_text="🧞 Asé seeker. We will begin our 8-hour continuous harmonic resonance field in **{channel}**. Join me...",
         end_text="🌗 Our deep night journey is complete. May you rest peacefully!",
         end_delay=600,
