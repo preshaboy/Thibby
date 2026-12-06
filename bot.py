@@ -75,6 +75,7 @@ async def greenpt_chat(prompt: str, max_tokens: int = 250, temperature: float = 
     typing_ctx = channel.typing() if channel else nullcontext()
     try:
         async with typing_ctx:
+            await asyncio.sleep(1.2)
             async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=8)) as session:
                 async with session.post("https://api.greenpt.ai/v1/chat/completions", headers=headers, json=payload) as resp:
                     if resp.status == 200:
@@ -504,7 +505,7 @@ async def on_message(message):
 
     now_ts = asyncio.get_running_loop().time()
     triggers = ("thibby", "meditate", "meditation", "sleep", "ase", "peace", "breath")
-    if (mentioned or any(w in lower for w in triggers)) and (now_ts - last_ai_reply_time > 120):
+    if (mentioned or any(w in lower for w in triggers)) and (now_ts - last_ai_reply_time > 1):
         reply = await generate_free_reply(message.content, channel=message.channel)
         if reply:
             last_ai_reply_time = now_ts
