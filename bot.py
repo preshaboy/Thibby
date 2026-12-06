@@ -205,7 +205,7 @@ def build_control_embed(state: dict, channel_name: str) -> nextcord.Embed:
     vol_txt = f"{int(round(state['volume'] * 100))}%"
     embed = nextcord.Embed(
         description=(
-            f"# Thibby's Harmonic Controls <:trappedthib:1573510206506406049>\n"
+            f"## Thibby's Harmonic Controls <:trappedthib:1573510206506406049>\n"
             f"Resonating in **{channel_name}** — tune your frequency below.\n\n"
             f"🌕 **Mode:** {state['mode']}\n"
             f"🎼 **Track:** `{state['index'] + 1} / {len(state['playlist'])}`\n"
