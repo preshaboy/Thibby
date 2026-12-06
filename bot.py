@@ -146,12 +146,12 @@ async def generate_session_parable(mode: str, channel=None) -> str:
     if style == "lore":
         fallback = "A century inside the crystal ball teaches stillness."
         style_instruction = (
-            "Write a brief sentence parable tied to your lore (your 100-year crystal ball meditation, your twin sisters Tia and Tammy, or standing with the defenders of Gaia's Haven against the warlock turtle's shadow)."
+            "Write a brief sentence parable, haiku, or poem tied to your lore (your 100-year crystal ball meditation, your twin sisters Tia and Tammy, or standing with the defenders of Gaia's Haven against the warlock turtle's shadow)."
         )
     else:
         fallback = "Even the deepest ocean rests beneath moving waves."
         style_instruction = (
-            "Write a brief sentence spiritual quote or mini-parable about inner peace, breath, patience, or harmony."
+            "Write a brief sentence spiritual quote, mini-parable, haiku, or poem about inner peace, breath, patience, or harmony."
         )
 
     prompt = (
@@ -278,7 +278,7 @@ class MeditationControlView(nextcord.ui.View):
         if self.vc and self.vc.is_connected() and (self.vc.is_playing() or self.vc.is_paused()):
             self.vc.stop()
 
-    @nextcord.ui.button(label="Back", style=nextcord.ButtonStyle.secondary, emoji="⏮️", row=0)
+    @nextcord.ui.button(label=" Rewind", style=nextcord.ButtonStyle.secondary, emoji="⏮️", row=0)
     async def rewind_btn(self, button: nextcord.ui.Button, interaction: nextcord.Interaction):
         now = asyncio.get_running_loop().time()
         if now - self.state.get("last_seek", 0.0) < 0.8:
@@ -290,7 +290,7 @@ class MeditationControlView(nextcord.ui.View):
         await self.refresh()
         await interaction.response.send_message("⏮️ Rewinding...", ephemeral=True, delete_after=4)
 
-    @nextcord.ui.button(label="Skip", style=nextcord.ButtonStyle.secondary, emoji="⏭️", row=0)
+    @nextcord.ui.button(label="Forward", style=nextcord.ButtonStyle.secondary, emoji="⏭️", row=0)
     async def skip_btn(self, button: nextcord.ui.Button, interaction: nextcord.Interaction):
         self.state["loop_track"] = False
         self.state["action"] = "skip"
@@ -298,13 +298,13 @@ class MeditationControlView(nextcord.ui.View):
         await self.refresh()
         await interaction.response.send_message("⏭️ Skipping...", ephemeral=True, delete_after=4)
 
-    @nextcord.ui.button(label="Loop", style=nextcord.ButtonStyle.blurple, emoji="♾️", row=0)
+    @nextcord.ui.button(label="Loop", style=nextcord.ButtonStyle.green, emoji="♾️", row=0)
     async def loop_btn(self, button: nextcord.ui.Button, interaction: nextcord.Interaction):
         self.state["loop_track"] = not self.state["loop_track"]
         await self.refresh()
         await interaction.response.send_message(f"♾️ Track loop {'enabled' if self.state['loop_track'] else 'disabled'}.", ephemeral=True, delete_after=4)
 
-    @nextcord.ui.button(label="Vol -", style=nextcord.ButtonStyle.gray, emoji="🔉", row=1)
+    @nextcord.ui.button(label="Volume -", style=nextcord.ButtonStyle.gray, emoji="🔉", row=1)
     async def vol_down_btn(self, button: nextcord.ui.Button, interaction: nextcord.Interaction):
         self.state["volume"] = max(0.2, round(self.state["volume"] - 0.2, 2))
         if self.vc and isinstance(self.vc.source, nextcord.PCMVolumeTransformer):
@@ -312,7 +312,7 @@ class MeditationControlView(nextcord.ui.View):
         await self.refresh()
         await self._safe_ephemeral(interaction, f"🔉 Volume: {int(self.state['volume'] * 100)}%")
 
-    @nextcord.ui.button(label="Vol +", style=nextcord.ButtonStyle.gray, emoji="🔊", row=1)
+    @nextcord.ui.button(label="Volume +", style=nextcord.ButtonStyle.gray, emoji="🔊", row=1)
     async def vol_up_btn(self, button: nextcord.ui.Button, interaction: nextcord.Interaction):
         self.state["volume"] = min(1.5, round(self.state["volume"] + 0.2, 2))
         if self.vc and isinstance(self.vc.source, nextcord.PCMVolumeTransformer):
