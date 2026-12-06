@@ -54,7 +54,7 @@ GUIDED_MEDITATION = [
 
 FFMPEG_OPTIONS = {
     "before_options": "-reconnect 1 -reconnect_streamed 1 -reconnect_delay_max 5 -nostdin",
-    "options": "-vn",
+    "options": "-vn -ar 48000 -ac 2",
 }
 
 intents = nextcord.Intents.default()
@@ -211,13 +211,13 @@ def build_control_embed(state: dict, channel_name: str) -> nextcord.Embed:
     embed = nextcord.Embed(
         description=(
             f"## Thibby's Harmonic Controls <:trappedthib:1573510206506406049>\n"
-            f"Resonating in **{channel_name}** — tune your frequency below.\n\n"
+            f"Resonating in **{channel_name}**.\n\n"
             f"🌕 **Mode:** {state['mode']}\n"
             f"🎼 **Track:** `{state['index'] + 1} / {len(state['playlist'])}`\n"
             f"♾️ **Loop:** {loop_txt}\n"
             f"🔊 **Volume:** {vol_txt}"
         ),
-        color=nextcord.Color.blurple(),
+        color=0x5e11f7,
         timestamp=datetime.now(timezone.utc),
     )
     embed.set_footer(text="Gaia's Haven 🪷 • Avaturtle Audio Controls")
@@ -238,7 +238,7 @@ class MeditationControlView(nextcord.ui.View):
         except Exception as e:
             print(f"Button response skipped: {e}")
 
-    async def refresh(self):
+    async def refresh(self, *args, **kwargs):
         embed = build_control_embed(self.state, self.channel_name)
         try:
             await self.msg.edit(embed=embed, view=self)
@@ -254,15 +254,19 @@ class MeditationControlView(nextcord.ui.View):
         if self.vc and self.vc.is_connected() and (self.vc.is_playing() or self.vc.is_paused()):
             self.vc.stop()
 
-    @nextcord.ui.button(label="Back", style=nextcord.ButtonStyle.secondary, emoji="⏮️", row=0)
+    @nextcord.ui.button(label="Rewind", style=nextcord.ButtonStyle.secondary, emoji="⏮️", row=0)
     async def rewind_btn(self, button: nextcord.ui.Button, interaction: nextcord.Interaction):
+        now = asyncio.get_running_loop().time()
+        if now - self.state.get("last_seek", 0.0) < 0.8:
+            await self._safe_ephemeral(interaction, "⏳ Steady, seeker...")
+            return
         self.state["loop_track"] = False
         self.state["action"] = "rewind"
         self._stop_current()
         await self.refresh()
         await interaction.response.send_message("⏮️ Rewinding...", ephemeral=True, delete_after=4)
 
-    @nextcord.ui.button(label="Skip", style=nextcord.ButtonStyle.secondary, emoji="⏭️", row=0)
+    @nextcord.ui.button(label="Forward", style=nextcord.ButtonStyle.secondary, emoji="⏭️", row=0)
     async def skip_btn(self, button: nextcord.ui.Button, interaction: nextcord.Interaction):
         self.state["loop_track"] = False
         self.state["action"] = "skip"
@@ -276,7 +280,7 @@ class MeditationControlView(nextcord.ui.View):
         await self.refresh()
         await interaction.response.send_message(f"♾️ Track loop {'enabled' if self.state['loop_track'] else 'disabled'}.", ephemeral=True, delete_after=4)
 
-    @nextcord.ui.button(label="Vol -", style=nextcord.ButtonStyle.gray, emoji="🔉", row=1)
+    @nextcord.ui.button(label="Volume -", style=nextcord.ButtonStyle.gray, emoji="🔉", row=1)
     async def vol_down_btn(self, button: nextcord.ui.Button, interaction: nextcord.Interaction):
         self.state["volume"] = max(0.2, round(self.state["volume"] - 0.2, 2))
         if self.vc and isinstance(self.vc.source, nextcord.PCMVolumeTransformer):
@@ -284,7 +288,7 @@ class MeditationControlView(nextcord.ui.View):
         await self.refresh()
         await self._safe_ephemeral(interaction, f"🔉 Volume: {int(self.state['volume'] * 100)}%")
 
-    @nextcord.ui.button(label="Vol +", style=nextcord.ButtonStyle.gray, emoji="🔊", row=1)
+    @nextcord.ui.button(label="Volume +", style=nextcord.ButtonStyle.gray, emoji="🔊", row=1)
     async def vol_up_btn(self, button: nextcord.ui.Button, interaction: nextcord.Interaction):
         self.state["volume"] = min(1.5, round(self.state["volume"] + 0.2, 2))
         if self.vc and isinstance(self.vc.source, nextcord.PCMVolumeTransformer):
@@ -326,7 +330,7 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
         return
 
     active_sessions.add(voice_channel.guild.id)
-    state = {"mode": mode, "playlist": playlist, "index": 0, "loop_track": False, "volume": 1.0, "action": None}
+    state = {"mode": mode, "playlist": playlist, "index": 0, "loop_track": False, "volume": 1.0, "action": None, "last_seek": 0.0"}
     embed = build_control_embed(state, voice_channel.name)
     panel_msg = await voice_channel.send(embed=embed)
     view = MeditationControlView(state, vc, panel_msg, voice_channel.name)
