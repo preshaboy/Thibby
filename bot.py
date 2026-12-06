@@ -241,7 +241,7 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
         description=f"**Mode:** {mode}\n**Track:** `1 / {len(playlist)}`\n**Loop Track:** OFF\n**Volume:** `100%`",
         color=nextcord.Color.blurple(),
     )
-    panel_msg = await ctx.send(embed=embed)
+    panel_msg = await voice.channel.send(embed=embed)
     view = MeditationControlView(state, vc, panel_msg)
     await panel_msg.edit(embed=embed, view=view)
 
