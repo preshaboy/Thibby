@@ -104,7 +104,7 @@ async def generate_cryptic_invite(duration: str, theme: str, minutes_until: int,
     return await greenpt_chat(prompt, max_tokens=250, temperature=0.85) or fallback
 
 async def generate_free_reply(user_message: str, channel=None) -> str:
-    fallback = "I hear the ripple of your words across the shell. Breathe slow seeker, the current is steady."
+    fallback = "I hear the ripple of your words across the shell. Breathe slow seeker, and join me when the current is steady."
     prompt = (
         f"You are Thibby (Thibodeaux) the Galactic Avatar Turtle (Avaturtle) on Gaia's Haven. "
         f"YOUR LORE & FAMILY: You have two older twin sisters, Tia the Turtle (the Haven's guide) and Tammy the Turtle (the Haven’s fact checker. "
@@ -199,22 +199,22 @@ async def play_track_with_guard(vc: nextcord.VoiceClient, url: str, volume: floa
 
 
 def build_control_embed(state: dict, channel_name: str) -> nextcord.Embed:
-        loop_txt = "ON 🔁" if state["loop_track"] else "OFF"
-        vol_txt = f"{int(round(state['volume'] * 100))}%"
-        embed = nextcord.Embed(
-            title="🌌 Thibby's Harmonic Controls",
-            description=f"Resonating in **{channel_name}** — tune your frequency below.",
-            color=nextcord.Color.blurple(),
-            timestamp=datetime.now(timezone.utc),
-        )
-        embed.add_field(name="✨ Mode", value=f"**{state['mode']}**", inline=True)
-        embed.add_field(name="🎵 Track", value=f"`{state['index'] + 1} / {len(state['playlist'])}`", inline=True)
-        embed.add_field(name="\u200b", value="\u200b", inline=True)  # keeps row balanced
-        embed.add_field(name="🔁 Loop", value=f"**{loop_txt}**", inline=True)
-        embed.add_field(name="🔊 Volume", value=f"**{vol_txt}**", inline=True)
-        embed.add_field(name="\u200b", value="\u200b", inline=True)  # keeps row balanced
-        embed.set_footer(text="Gaia's Haven • Avaturtle Audio Controls")
-        return embed
+    loop_txt = "ON ♾️" if state["loop_track"] else "OFF"
+    vol_txt = f"{int(round(state['volume'] * 100))}%"
+    embed = nextcord.Embed(
+        title="Thibby's Harmonic Controls <:trappedthib:1573510206506406049> 🌌",
+        description=(
+            f"Resonating in **{channel_name}** — tune your frequency below.\n\n"
+            f"🌕 **Mode:** {state['mode']}\n"
+            f"🎼 **Track:** `{state['index'] + 1} / {len(state['playlist'])}`\n"
+            f"♾️ **Loop:** {loop_txt}\n"
+            f"🔊 **Volume:** {vol_txt}"
+        ),
+        color=nextcord.Color.blurple(),
+        timestamp=datetime.now(timezone.utc),
+    )
+    embed.set_footer(text="Gaia's Haven • Avaturtle Audio Controls")
+    return embed
 
 class MeditationControlView(nextcord.ui.View):
     def __init__(self, state: dict, vc: nextcord.VoiceClient, msg: nextcord.Message, channel_name: str):
@@ -237,14 +237,6 @@ class MeditationControlView(nextcord.ui.View):
             await self.msg.edit(embed=embed, view=self)
         except Exception:
             pass
-            title="🌌 Thibby's Harmonic Controls",
-            description=(
-                f"**Mode:** {self.state['mode']}\n"
-                f"**Track:** `{self.state['index'] + 1} / {len(self.state['playlist'])}`\n"
-                f"**Loop Track:** {'ON 🔁' if self.state['loop_track'] else 'OFF'}\n"
-                f"**Volume:** `{int(round(self.state['volume'] * 100))}%`"
-            ),
-            color=nextcord.Color.blurple(),
 
         try:
             await self.msg.edit(embed=embed, view=self)
@@ -271,11 +263,11 @@ class MeditationControlView(nextcord.ui.View):
         await self.refresh()
         await interaction.response.send_message("⏭️ Skipping...", ephemeral=True, delete_after=4)
 
-    @nextcord.ui.button(label="Loop Track", style=nextcord.ButtonStyle.blurple, emoji="🔁", row=0)
+    @nextcord.ui.button(label="Loop", style=nextcord.ButtonStyle.blurple, emoji="🔁", row=0)
     async def loop_btn(self, button: nextcord.ui.Button, interaction: nextcord.Interaction):
         self.state["loop_track"] = not self.state["loop_track"]
         await self.refresh()
-        await interaction.response.send_message(f"🔁 Track loop {'enabled' if self.state['loop_track'] else 'disabled'}.", ephemeral=True, delete_after=4)
+        await interaction.response.send_message(f"♾️ Track loop {'enabled' if self.state['loop_track'] else 'disabled'}.", ephemeral=True, delete_after=4)
 
     @nextcord.ui.button(label="Vol -", style=nextcord.ButtonStyle.gray, emoji="🔉", row=1)
     async def vol_down_btn(self, button: nextcord.ui.Button, interaction: nextcord.Interaction):
@@ -291,7 +283,7 @@ class MeditationControlView(nextcord.ui.View):
         if self.vc and isinstance(self.vc.source, nextcord.PCMVolumeTransformer):
             self.vc.source.volume = self.state["volume"]
         await self.refresh()
-        await self._safe_ephemeral(interaction, f"🔉 Volume: {int(self.state['volume'] * 100)}%")
+        await self._safe_ephemeral(interaction, f"🔊 Volume: {int(self.state['volume'] * 100)}%")
 
     @nextcord.ui.button(label="Stop", style=nextcord.ButtonStyle.red, emoji="⏹️", row=1)
     async def stop_btn(self, button: nextcord.ui.Button, interaction: nextcord.Interaction):
@@ -390,7 +382,7 @@ async def star(ctx, *, channel_name: str = None):
         if vc.is_connected():
             await vc.disconnect()
         await delete_msg_safe(start_msg)
-        end_msg = await ctx.send(f"🌟 *{track['theme']}* ({track['duration']}) is complete. Asé.")
+        end_msg = await ctx.send(f"*{track['theme']}* ({track['duration']}) is complete. Asé. 🌑")
         await delete_msg_safe(end_msg, delay=20)
 
 
@@ -403,7 +395,7 @@ async def ase(ctx, *, channel_name: str = None):
         mode="Asé Resonance",
         loops=1,
         start_text="🌕 Asé seeker. Come meditate with me in **{channel}** and elevate Earth's resonance.",
-        end_text="🌑 Our journey is complete. May peace be upon your path! Asé.",
+        end_text="🌑 Our journey is complete. The Avaturtle will return...",
         end_delay=600,
     )
 
@@ -417,7 +409,7 @@ async def sleep(ctx, *, channel_name: str = None):
         mode="8-Hour Sleep Field",
         loops=32,
         start_text="🧞 Asé seeker. We will begin our 8-hour continuous harmonic resonance field in **{channel}**. Join me...",
-        end_text="🌗 Our deep night journey is complete. May you rest peacefully! Asé.",
+        end_text="🌗 Our deep night journey is complete. May you rest peacefully!",
         end_delay=600,
     )
 
