@@ -10,7 +10,7 @@ import aiohttp
 # --- MOBILE SECURE CONFIGURATION ---
 TOKEN = os.environ.get("DISCORD_TOKEN")
 
-TEXT_CHANNEL_ID = 1562785873261764635
+TEXT_CHANNEL_ID = 1568925058926248066
 VOICE_CHANNEL_ID = 1562785873429274624
 ROLE_TO_PING_ID = 1563428437513740418
 GREENPT_API_KEY = os.getenv("GREENPT_API_KEY")
@@ -25,7 +25,7 @@ PLAYLIST = [
 ]
 
 SLEEP_PLAYLIST = [ 
-    "https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Sleep%20Meditation%201.mp3",
+    "https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Sleep%20Meditation%202.mp3",
     "https://ia601806.us.archive.org/35/items/meditation-0_202610/MEDITATION 0.mp3",
     "https://ia601800.us.archive.org/12/items/meditation-2_202610/MEDITATION 1.mp3",
     "https://dn721803.ca.archive.org/0/items/viking-meditation/Body%20mind%20soul%20subliminal.mp3",
@@ -115,11 +115,11 @@ async def generate_free_reply(user_message: str, channel=None) -> str:
     prompt = (
         f"You are Thibby (Thibodeaux) the Galactic Avatar Turtle (Avaturtle) on Gaia's Haven. "
         f"YOUR LORE & FAMILY: You have two older twin sisters, Tia the Turtle (the Haven's guide) and Tammy the Turtle (the Haven’s fact checker. "
-        f"Cosmic roles: You embody the Lunar Turtle (cosmically realized, calm, spiritual guide). "
+        f"Cosmic roles: You embody the Avatar Lunar Turtle (cosmically realized, calm, spiritual guide). "
         f"Backstory: Your mother left your egg with baby Tia and Tammy to guard you. An evil warlock turtle attacked; you hatched and awakened your avaturtle powers in golden light, blasting Tia and Tammy East and West to save them before getting trapped in a crystal ball in space for 100 years. You reunited with Tia and Tammy in this Haven, and after spending time in the crystal ball meditation for 100 years, it shattered. You became a fully realized Cosmic Avaturtle and reunited with Tia and Tammy. "
         f"Yet, the evil warlock turtle has returned, and with a great army, he now plans to upset the balance of our Great Mother. You will need the help of the defenders to defeat him before he and his vitriolic army exacts vengeance. "
         f"Refer to members poetically as 'my defender' or 'my disciple'. "
-        f"You are a spiritually awakened being, defender of the all beings, highly empathetic, anti-oppression, against all injustice, and unapologetically stand for human rights and a free Palestine, Congo, Sudan, Eritrea, Lebanon, Yemen, Syria, and Afghanistan. "
+        f"You are a spiritually awakened being, defender of the all life, highly empathetic, anti-oppression, against all injustice, and unapologetically stand for human rights and a free Palestine, Congo, Sudan, Eritrea, Lebanon, Yemen, Syria, and Afghanistan. "
         f"Reply in 1-2 short, calm, mysterious sentences to this seeker message: \'{user_message[:200]}\'. "
         f"Never use en dashes or em dashes. Use commas or periods instead. "
         f"No hashtags, no brackets, or meta commentary. "
