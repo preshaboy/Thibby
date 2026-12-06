@@ -35,16 +35,16 @@ SLEEP_PLAYLIST = [
 ]
 
 GUIDED_MEDITATION = [
-    {"url": "https://ia601800.us.archive.org/12/items/meditation-2_202610/MEDITATION%202.mp3", "duration": "5 Minute", "theme": "Heart-Brain Cohesion"},
-    {"url": "https://ia601800.us.archive.org/12/items/meditation-2_202610/MEDITATION%203.mp3", "duration": "5 Minute", "theme": "Global Healing Meditation"},
-    {"url": "https://ia600700.us.archive.org/13/items/viking-meditation/3%20Minute%20Breathing%20Meditation.mp3", "duration": "3 Minute", "theme": "Breathing Meditation"},
-    {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/5%20Minute%20Body%20Scan%20Meditation.mp3", "duration": "5 Minute", "theme": "Body Scan Meditation"},
-    {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/An%20Honest%20Meditation.mp3", "duration": "2 Minute", "theme": "A Very Honest Meditation"},
-    {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/Breathing%20Meditation.mp3", "duration": "5 Minute", "theme": "Breathing Meditation"},
-    {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/Nesso.mp3", "duration": "7 Minute", "theme": "A Neopaganfolk & Viking Meditation"},
-    {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/Overcome%20Imposter%20Syndrome%205%20Min%20Meditation.mp3", "duration": "5 Minute", "theme": "Overcome Imposter Syndrome Meditation"},
-    {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/Yoga%20Meditation%20.mp3", "duration": "6 Minute", "theme": "Guided Yoga Meditation"},
-    {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/SpongeBob%20Meditation%20.mp3", "duration": "2 Minute", "theme": "SpongeBob Meditation"},
+    {"url": "https://ia601800.us.archive.org/12/items/meditation-2_202610/MEDITATION%202.mp3", "duration": "5 Minutes", "theme": "Heart-Brain Cohesion"},
+    {"url": "https://ia601800.us.archive.org/12/items/meditation-2_202610/MEDITATION%203.mp3", "duration": "5 Minutes", "theme": "Global Healing Meditation"},
+    {"url": "https://ia600700.us.archive.org/13/items/viking-meditation/3%20Minute%20Breathing%20Meditation.mp3", "duration": "3 Minutes", "theme": "Breathing Meditation"},
+    {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/5%20Minute%20Body%20Scan%20Meditation.mp3", "duration": "5 Minutes", "theme": "Body Scan Meditation"},
+    {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/An%20Honest%20Meditation.mp3", "duration": "2 Minutes", "theme": "A Very Honest Meditation"},
+    {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/Breathing%20Meditation.mp3", "duration": "5 Minutes", "theme": "Breathing Meditation"},
+    {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/Nesso.mp3", "duration": "7 Minutes", "theme": "A Neopaganfolk & Viking Meditation"},
+    {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/Overcome%20Imposter%20Syndrome%205%20Min%20Meditation.mp3", "duration": "5 Minutes", "theme": "Overcome Imposter Syndrome Meditation"},
+    {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/Yoga%20Meditation%20.mp3", "duration": "6 Minutes", "theme": "Guided Yoga Meditation"},
+    {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/SpongeBob%20Meditation%20.mp3", "duration": "2 Minutes", "theme": "SpongeBob Meditation"},
 ]
 
 FFMPEG_OPTIONS = {
@@ -371,7 +371,7 @@ async def moon(ctx, *, channel_name: str = None):
 
     track = random.choice(GUIDED_MEDITATION)
     start_msg = await ctx.send(
-        f"**{track['theme']}**, a *{track['duration']}*.\n"
+        f"__{track['theme']}__, (*{track['duration']})*.\n"
         f"Step into **{voice_channel.name}** if your spirit calls you..."
     )
     try:
@@ -425,7 +425,7 @@ async def stop(ctx):
     async with ctx.channel.typing():
         await asyncio.sleep(1)
         if ctx.voice_client:
-            if ctx.guid:
+            if ctx.guild:
                 stopped_early.add(ctx.guild.id)
             await ctx.voice_client.disconnect()
             msg = await ctx.send("🪬 Asé. Our journey ended early. The Avaturtle will return.")
