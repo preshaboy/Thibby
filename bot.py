@@ -4,7 +4,6 @@ import asyncio
 import datetime
 import os
 import random
-from openai import OpenAI
 import aiohttp
 
 # --- MOBILE SECURE CONFIGURATION ---
@@ -92,6 +91,9 @@ GUIDED_MEDITATION = [
 
 GREENPT_API_KEY = os.getenv("GREENPT_API_KEY")
 
+async def generate_free_reply(user_message: str) -> str | None:
+    if not GREENPT_API_KEY:
+        return None
 async def generate_cryptic_invite(duration: str, theme: str, minutes_until: int) -> str:
     fallback = (
         f"🌌 The astral tide shifts in {minutes_until} minutes... "
@@ -107,7 +109,7 @@ async def generate_cryptic_invite(duration: str, theme: str, minutes_until: int)
         return fallback
 
     prompt = (
-        f"You are Thibby the Galactic Turtle on Gaia's Haven server. "
+        f"You are Thibby the Galactic Avatar Turtle (Avaturtle) on Gaia's Haven. "
         f"Write a short, mysterious, cryptic 2-sentence invitation summoning seekers to a voice meditation "
         f"starting in {minutes_until} minutes. You MUST clearly include the exact duration '{duration}' "
         f"and the exact theme '{theme}'. No hashtags, no brackets, no meta commentary."
@@ -165,7 +167,7 @@ async def run_guided_session(track: dict, lead_minutes: int):
     cryptic_text = await generate_cryptic_invite(track["duration"], track["theme"], lead_minutes)
     warning_msg = await text_channel.send(
         f"<@&1563428437513740418>\n{cryptic_text}\n\n"
-        f"*React with 🌙 for rollcall if you're entering **{voice_channel.name}** or tuning in from afar.*"
+        f"*React with 🌑 for rollcall if you're entering **{voice_channel.name}** or tuning in from afar.*"
     )
     try:
         await warning_msg.add_reaction("🌙")
@@ -242,6 +244,103 @@ async def random_guided_scheduler():
 
         await asyncio.sleep(30)
         
+        
+class MeditationControlView(nextcord.ui.View):
+    def __init__(self, vc: nextcord.VoiceClient):
+        super().__init__(timeout=None)
+        self.vc = vc
+        self.loop_current = False
+
+    @nextcord.ui.button(label="Skip", style=nextcord.ButtonStyle.secondary, emoji="⏭️")
+    async def skip_button(self, button: nextcord.ui.Button, interaction: nextcord.Interaction):
+        if self.vc and self.vc.is_connected() and (self.vc.is_playing() or self.vc.is_paused()):
+            self.loop_current = False
+            self.vc.stop()
+            await interaction.response.send_message("⏭️ Skipping to the next frequency...", ephemeral=True, delete_after=5)
+        else:
+            await interaction.response.send_message("🧿 No active track to skip, seeker.", ephemeral=True, delete_after=5)
+
+    @nextcord.ui.button(label="Loop Track", style=nextcord.ButtonStyle.blurple, emoji="🔁")
+    async def loop_button(self, button: nextcord.ui.Button, interaction: nextcord.Interaction):
+        self.loop_current = not self.loop_current
+        state = "enabled" if self.loop_current else "disabled"
+        await interaction.response.send_message(f"🔁 Track loop {state}.", ephemeral=True, delete_after=5)
+
+    @nextcord.ui.button(label="Stop", style=nextcord.ButtonStyle.red, emoji="⏹️")
+    async def stop_button(self, button: nextcord.ui.Button, interaction: nextcord.Interaction):
+        if self.vc and self.vc.is_connected():
+            self.loop_current = False
+            await self.vc.disconnect()
+            await interaction.response.send_message("🪬 Journey ended. The Avaturtle rests.", ephemeral=True, delete_after=5)
+            self.stop()
+        else:
+            await interaction.response.send_message("🧿 I am not in a voice channel, seeker.", ephemeral=True, delete_after=5)
+        
+@bot.command()
+async def star(ctx, *, channel_name: str = None):
+    try:
+        await ctx.message.delete()
+    except Exception as e:
+        print(f"Failed to delete user command message: {e}")
+
+    voice_channel = None
+    if channel_name:
+        for vc in ctx.guild.voice_channels:
+            if channel_name.lower() in vc.name.lower():
+                voice_channel = vc
+                break
+        if not voice_channel:
+            await ctx.send(f"🧿 I could not find a voice channel matching '{channel_name}', seeker.", delete_after=5)
+            return
+    else:
+        voice_channel = bot.get_channel(VOICE_CHANNEL_ID)
+
+    if not voice_channel:
+        await ctx.send("🧿 I could not find the voice channel, seeker.", delete_after=5)
+        return
+
+    track = random.choice(GUIDED_MEDITATION)
+    start_msg = await ctx.send(
+        f"⭐ **{track['duration']}** — *{track['theme']}*.\n"
+        f"Step into **{voice_channel.name}** if your spirit calls you..."
+    )
+
+    try:
+        if bot.voice_clients:
+            for client in bot.voice_clients:
+                if client.guild == voice_channel.guild:
+                    await client.disconnect(force=True)
+        vc = await voice_channel.connect()
+    except Exception as e:
+        await ctx.send(f"🧿 I could not connect to the voice channel: {e}", delete_after=5)
+        return
+
+    try:
+        audio_source = nextcord.FFmpegPCMAudio(track["url"], **FFMPEG_OPTIONS)
+        vc.play(audio_source)
+
+        while vc.is_playing() or vc.is_paused():
+            await asyncio.sleep(1)
+            if not vc.is_connected():
+                return
+            if vc.channel and (not vc.channel.members or len(vc.channel.members) <= 1):
+                vc.pause()
+                await asyncio.sleep(0.1)
+                vc.resume()
+    finally:
+        if vc.is_connected():
+            await vc.disconnect()
+        try:
+            await start_msg.delete()
+        except Exception:
+            pass
+        end_msg = await ctx.send(f"🌟 *{track['theme']}* ({track['duration']}) is complete. Asé.")
+        await asyncio.sleep(20)
+        try:
+            await end_msg.delete()
+        except Exception:
+            pass
+
 @bot.command()
 async def ase(ctx, *, channel_name: str = None):
     # 1. Delete the user's command message instantly for clean chat
@@ -283,7 +382,7 @@ async def ase(ctx, *, channel_name: str = None):
         await ctx.send(f"🧿 I could not connect to the voice channel: {e}")
         return
 
-    # Stream Track 1, Track 2, and Track 3 back-to-back (1 Full Loop)
+    # Stream back-to-back (1 Full Loop)
     try: 
         for track_index in range(len(PLAYLIST)):
             # If you type !stop early during testing, kill the loop instantly
@@ -305,6 +404,26 @@ async def ase(ctx, *, channel_name: str = None):
             # Small 2-second breathing pause between tracks
             await asyncio.sleep(2)
             
+           while True:
+                if not vc.is_connected():
+                    print("Asé. 🪬 Our session ended early. I will return.")
+                    return
+
+                audio_source = nextcord.FFmpegPCMAudio(stream_url, **FFMPEG_OPTIONS)
+                vc.play(audio_source)
+
+                while vc.is_playing() or vc.is_paused():
+                    await asyncio.sleep(1)
+                    if not vc.is_connected():
+                        return
+                    if vc.channel and (not vc.channel.members or len(vc.channel.members) <= 1):
+                        vc.pause()
+                        await asyncio.sleep(0.1)
+                        vc.resume()
+
+           if not control_view.loop_current:
+               break
+            
     except Exception as e: 
         await ctx.send(f"⛔️ Audio streaming error occurred during session: {e}")
 
@@ -319,9 +438,9 @@ async def ase(ctx, *, channel_name: str = None):
             except Exception as e:
                 print(f"Failed to delete start message: {e}")
 
-        # Send and auto-wipe the closing statement after 15 seconds
+        # Send and auto-wipe the closing statement after 10 minutes
         end_msg = await ctx.send("🌑 Our journey is complete. May peace be upon your path! Asé.")
-        await asyncio.sleep(60)
+        await asyncio.sleep(600)
         try:
             await end_msg.delete()
         except Exception as e:
@@ -329,6 +448,14 @@ async def ase(ctx, *, channel_name: str = None):
             
     except:
         pass
+    
+    control_view = MeditationControlView(vc)
+    control_embed = nextcord.Embed(
+        title="🌌 Thibby's Harmonic Controls",
+        description=f"Streaming in **{voice_channel.name}**",
+        color=nextcord.Color.blurple()
+    )
+    panel_msg = await ctx.send(embed=control_embed, view=control_view)
     
 @bot.command()
 async def stop(ctx):
@@ -346,10 +473,6 @@ async def stop(ctx):
            msg = await ctx.send("🧿 I could not find a voice channel, seeker.")
     
     await asyncio.sleep(20)
-    try:
-        await msg.delete()
-    except:
-        pass
 
 @bot.command()
 # 1. 
@@ -360,7 +483,7 @@ async def sleep(ctx, *, channel_name: str = None):
     except Exception as e:
         print(f"Failed to delete user message: {e}")
 
-    # 3. CHOOSE CHANNEL: Custom room if typed, otherwise your hardcoded default
+    # 3. CHOOSE CHANNEL: Custom room if typed, otherwise default 
     voice_channel = None
     if channel_name:
         for vc in ctx.guild.voice_channels:
@@ -429,16 +552,21 @@ async def sleep(ctx, *, channel_name: str = None):
             except Exception as e:
                 print(f"Failed to delete start message: {e}")
 
-        # Send closing message and auto-delete it after 15 seconds
+        # Send closing message
         end_msg = await ctx.send("🌗 Our deep night journey is complete. May you rest peacefully! Asé.")
-        await asyncio.sleep(60)
-        try:
-            await end_msg.delete()
-        except Exception as e:
-            print(f"Failed to delete closing message: {e}")
+        
             
+    control_view = MeditationControlView(vc)
+    control_embed = nextcord.Embed(
+        title="🌌 Thibby's Harmonic Controls",
+        description=f"Streaming in **{voice_channel.name}**",
+        color=nextcord.Color.blurple()
+    )
+    panel_msg = await ctx.send(embed=control_embed, view=control_view)
+    
     except:
         pass
+
 
 @bot.event
 async def on_message(message):
@@ -457,6 +585,21 @@ async def on_message(message):
             chosen_emoji = random.choice(reactions)
            
             await message.add_reaction(chosen_emoji)
+            
+    global last_ai_reply_time
+    now_ts = asyncio.get_running_loop().time()
+    triggers = ("thibby", "meditate", "meditation", "sleep", "ase", "peace", "breath")
+
+    if (bot.user in message.mentions or any(w in message.content.lower() for w in triggers)) and (now_ts - last_ai_reply_time > 120):
+        reply = await generate_free_reply(message.content)
+        if reply:
+            last_ai_reply_time = now_ts
+            ai_msg = await message.channel.send(reply)
+            await asyncio.sleep(30)
+            try:
+                await ai_msg.delete()
+        except Exception:
+            pass
             
         except Exception as e:
             print(f"Failed to add reaction: {e}")
