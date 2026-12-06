@@ -4,6 +4,7 @@ import asyncio
 from datetime import datetime, timezone
 import os
 import random
+from contextlib import nullcontext
 import aiohttp
 
 # --- MOBILE SECURE CONFIGURATION ---
@@ -61,7 +62,7 @@ last_ai_reply_time = 0.0
 active_sessions: set[int] = set()
 
 
-async def greenpt_chat(prompt: str, max_tokens: int = 100, temperature: float = 0.85) -> str | None:
+async def greenpt_chat(prompt: str, max_tokens: int = 250, temperature: float = 0.85, channel=None) -> str | None:
     if not GREENPT_API_KEY:
         return None
     headers = {"Authorization": f"Bearer {GREENPT_API_KEY}", "Content-Type": "application/json"}
@@ -71,19 +72,21 @@ async def greenpt_chat(prompt: str, max_tokens: int = 100, temperature: float = 
         "max_tokens": max_tokens,
         "temperature": temperature,
     }
+    typing_ctx = channel.typing() if channel else nullcontext()
     try:
-        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=8)) as session:
-            async with session.post("https://api.greenpt.ai/v1/chat/completions", headers=headers, json=payload) as resp:
-                if resp.status == 200:
-                    data = await resp.json()
-                    content = data.get("choices", [{}])[0].get("message", {}).get("content")
-                    return content.strip() if isinstance(content, str) and content.strip() else None
+        async with typing_ctx:
+            async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=8)) as session:
+                async with session.post("https://api.greenpt.ai/v1/chat/completions", headers=headers, json=payload) as resp:
+                    if resp.status == 200:
+                        data = await resp.json()
+                        content = data.get("choices", [{}])[0].get("message", {}).get("content")
+                        return content.strip() if isinstance(content, str) and content.strip() else None
     except Exception as e:
         print(f"GreenPT error: {e}")
     return None
 
 
-async def generate_cryptic_invite(duration: str, theme: str, minutes_until: int) -> str:
+async def generate_cryptic_invite(duration: str, theme: str, minutes_until: int, channel=None) -> str:
     fallback = f"🌌 The astral tide shifts in {minutes_until} minutes... a **{duration}** frequency of *{theme}* awaits in the sanctuary."
     prompt = (
         f"You are Thibby the Galactic Avatar Turtle (Avaturtle) on Gaia's Haven. "
@@ -94,7 +97,7 @@ async def generate_cryptic_invite(duration: str, theme: str, minutes_until: int)
     )
     return await greenpt_chat(prompt, max_tokens=250, temperature=0.85) or fallback
 
-async def generate_free_reply(user_message: str) -> str:
+async def generate_free_reply(user_message: str, channel=None) -> str:
     fallback = "🌌 I hear the ripple of your words across the shell—breathe slow, seeker, the current is steady."
     prompt = (
         f"You are Thibby the Galactic Avatar Turtle (Avaturtle) on Gaia's Haven. "
@@ -110,7 +113,7 @@ async def generate_free_reply(user_message: str) -> str:
     )
     return await greenpt_chat(prompt, max_tokens=250, temperature=0.85) or fallback
 
-async def generate_already_playing_line(channel_name: str) -> str:
+async def generate_already_playing_line(channel_name: str, channel=None) -> str:
     fallback = (
         f"The shell is already humming in **{channel_name}**, seeker—slip into the current and let the resonance carry you without breaking the tide.🐢🌌"
     )
@@ -295,7 +298,7 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
     existing_vc = next((c for c in bot.voice_clients if c.guild == voice_channel.guild and c.is_connected()), None)
     if voice_channel.guild.id in active_sessions or existing_vc:
         room_name = existing_vc.channel.name if (existing_vc and existing_vc.channel) else voice_channel.name
-        line = await generate_already_playing_line(room_name)
+        line = await generate_already_playing_line(room_name, channel=ctx.channel)
         await ctx.send(line)
         return
     
@@ -425,7 +428,7 @@ async def run_guided_session(track: dict, lead_minutes: int):
     if voice_channel.guild.voice_client and voice_channel.guild.voice_client.is_connected():
         return
 
-    cryptic_text = await generate_cryptic_invite(track["duration"], track["theme"], lead_minutes)
+    cryptic_text = await generate_cryptic_invite(track["duration"], track["theme"], lead_minutes, channel=text_channel)
     warning_msg = await text_channel.send(
         f"<@&{ROLE_TO_PING_ID}>\n{cryptic_text}\n\n"
         f"*React with 🌙 for rollcall if you're entering **{voice_channel.name}** or tuning in from afar.*"
@@ -495,14 +498,14 @@ async def on_message(message):
     mentioned = bot.user in message.mentions
     if mentioned or "thibby" in lower:
         try:
-            await message.add_reaction(random.choice(["💜", "🌌", "🪻", "🪷", "🔮"]))
+            await message.add_reaction(random.choice(["💜", "🌌", "🪻", "🪷", "🔮", "🎆"]))
         except Exception as e:
             print(f"Failed to add reaction: {e}")
 
     now_ts = asyncio.get_running_loop().time()
     triggers = ("thibby", "meditate", "meditation", "sleep", "ase", "peace", "breath")
     if (mentioned or any(w in lower for w in triggers)) and (now_ts - last_ai_reply_time > 120):
-        reply = await generate_free_reply(message.content)
+        reply = await generate_free_reply(message.content, channel=message.channel)
         if reply:
             last_ai_reply_time = now_ts
             ai_msg = await message.channel.send(reply)
