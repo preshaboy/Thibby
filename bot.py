@@ -146,12 +146,12 @@ async def generate_session_parable(mode: str, channel=None) -> str:
     if style == "lore":
         fallback = "A century inside the crystal ball teaches stillness."
         style_instruction = (
-            "Write a brief sentence parable, haiku, or poem tied to your lore (your 100-year crystal ball meditation, your twin sisters Tia and Tammy, or standing with the defenders of Gaia's Haven against the warlock turtle's shadow)."
+            "Write a brief 1 sentence parable, haiku, or poem tied to your lore (your 100-year crystal ball meditation, your twin sisters Tia and Tammy, or standing with the defenders of Gaia's Haven against the warlock turtle's shadow)."
         )
     else:
         fallback = "Even the deepest ocean rests beneath moving waves."
         style_instruction = (
-            "Write a brief sentence spiritual quote, mini-parable, haiku, or poem about inner peace, breath, patience, or harmony."
+            "Write a brief 1 sentence spiritual quote, mini-parable, haiku, or poem about inner peace, breath, patience, or harmony."
         )
 
     prompt = (
