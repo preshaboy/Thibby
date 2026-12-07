@@ -493,11 +493,11 @@ async def run_guided_session(track: dict, lead_minutes: int):
         f"*React with {chosen_emoji} for rollcall if you're entering __{voice_channel.name}__ or tuning in from afar..*"
     )
     for emoji in rollcall_emojis:
-    try:
-        await warning_msg.add_reaction(emoji)
-        await asyncio.sleep(0.25)
-    except Exception:
-        pass
+        try:
+            await warning_msg.add_reaction(emoji)
+            await asyncio.sleep(0.25)
+        except Exception:
+            pass
 
     await asyncio.sleep(lead_minutes * 60)
     if voice_channel.guild.voice_client and voice_channel.guild.voice_client.is_connected():
