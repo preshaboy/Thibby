@@ -28,6 +28,7 @@ SLEEP_PLAYLIST = [
     "https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Sleep%20Meditation%202.mp3",
     "https://ia601806.us.archive.org/35/items/meditation-0_202610/MEDITATION 0.mp3",
     "https://ia601800.us.archive.org/12/items/meditation-2_202610/MEDITATION 1.mp3",
+    "https://ia601800.us.archive.org/12/items/meditation-2_202610/MEDITATION%202.mp3",
     "https://dn721803.ca.archive.org/0/items/viking-meditation/Body%20mind%20soul%20subliminal.mp3",
     "https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Vibe%20Flute%203%20Meditation.mp3",
     "https://ia601600.us.archive.org/14/items/meditation-7/Meditation 7.mp3",
@@ -43,13 +44,13 @@ GUIDED_MEDITATION = [
     {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/5%20Minute%20Body%20Scan%20Meditation.mp3", "duration": "5 Minutes", "theme": "Body Scan Meditation"},
     {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/An%20Honest%20Meditation.mp3", "duration": "2 Minutes", "theme": "A Very Honest Meditation"},
     {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/Breathing%20Meditation.mp3", "duration": "5 Minutes", "theme": "Breathing Meditation"},
-    {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/Nesso.mp3", "duration": "7 Minutes", "theme": "A Neopaganfolk & Viking Meditation"},
+    {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/Nesso.mp3", "duration": "7 Minutes", "theme": "Heilung Meditation: 'Nesso' A Spooky & Serpentine Neopaganfolk Meditation"},
     {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/Overcome%20Imposter%20Syndrome%205%20Min%20Meditation.mp3", "duration": "5 Minutes", "theme": "Overcome Imposter Syndrome Meditation"},
     {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/Yoga%20Meditation%20.mp3", "duration": "6 Minutes", "theme": "Guided Yoga Meditation"},
     {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/SpongeBob%20Meditation%20.mp3", "duration": "2 Minutes", "theme": "SpongeBob Meditation"},
-    {"url": "https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Jhene%20Aiko-%20Psilocybin%20%28639hz%29.mp3", "duration": "4 Minutes", "theme": "Jhené Aiko Meditation: Psilocybin (963 hz)"},
-    {"url": "https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Jhené%20Aiko%20ft.%20Dr.%20Chill%20-%20Surrender%20%28432Hz%29.mp3", "duration": "5 Minutes", "theme": "Jhené Aiko Meditation: Surrender (432 hz)"},
-    {"url": "https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Beat%20Meditation%20.mp3", "duration": "3 Minutes", "theme": "Meditation Beats: Shiva"},
+    {"url": "https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Jhene%20Aiko-%20Psilocybin%20%28639hz%29.mp3", "duration": "4 Minutes", "theme": "Jhené Aiko Meditation: 'Psilocybin' (963 hz)"},
+    {"url": "https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Jhené%20Aiko%20ft.%20Dr.%20Chill%20-%20Surrender%20%28432Hz%29.mp3", "duration": "5 Minutes", "theme": "Jhené Aiko Meditation: 'Surrender' (432 hz)"},
+    {"url": "https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Beat%20Meditation%20.mp3", "duration": "3 Minutes", "theme": "Meditation Beats: 'Shiva'"},
 ]
 
 FFMPEG_OPTIONS = {
@@ -136,7 +137,7 @@ async def generate_already_playing_line(channel_name: str, channel=None) -> str:
     )
     prompt = (
         f"You are Thibby the Galactic Avatar Turtle (Avaturtle) on Gaia's Haven. " 
-        f"Write a short, poetic, mysterious 1-2 sentence reply telling them you are already playing there and inviting them to join that channel. "
+        f"Write a short, poetic, mysterious 1 sentence reply telling them you are already playing in a channel and inviting them to join that channel. "
         f"No hashtags, no brackets, no meta commentary."
     )
     return await greenpt_chat(prompt, max_tokens=400, temperature=0.85) or fallback
@@ -449,7 +450,7 @@ async def sleep(ctx, *, channel_name: str = None):
         mode="8-Hour Sleep Field",
         loops=18,
         start_text="🧞 Asé seeker. We will begin our 8-hour continuous harmonic resonance field in **{channel}**. Join me...",
-        end_text="🌗 Our deep night journey is complete. May you rest peacefully!",
+        end_text="🌗 Our deep night journey is complete. May you rest peacefully! The Avaturtle will return...",
         end_delay=600,
     )
 
@@ -477,10 +478,13 @@ async def run_guided_session(track: dict, lead_minutes: int):
     if voice_channel.guild.voice_client and voice_channel.guild.voice_client.is_connected():
         return
 
+    rollcall_emojis = ["🌙", "🪷", "🪻", "🔮", "🌌", "🪬", "<:solunar:1578372289940947115>", "<:trappedthib:1573510206506406049>"]
+    chosen_emoji = random.choice(rollcall_emojis)
+    
     cryptic_text = await generate_cryptic_invite(track["duration"], track["theme"], lead_minutes, channel=text_channel)
     warning_msg = await text_channel.send(
-        f"<@&{ROLE_TO_PING_ID}>\n{cryptic_text}\n\n"
-        f"*React with 🌙 for rollcall if you're entering **{voice_channel.name}** or tuning in from afar.*"
+        f"<@&{ROLE_TO_PING_ID}>\n\n{cryptic_text}\n\n"
+        f"*React with {chosen_emoji} for rollcall if you're entering __{voice_channel.name}__ or tuning in from afar..*"
     )
     try:
         await warning_msg.add_reaction("🌙")
