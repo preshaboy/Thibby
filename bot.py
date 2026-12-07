@@ -374,7 +374,7 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
                 state["action"] = None
                 if first_pass:
                     first_pass = False
-                 else:
+                else:
                     await view.repost()
                 await play_track_with_guard(vc, playlist[state["index"]], state["volume"])
                 if not vc.is_connected():
