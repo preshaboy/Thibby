@@ -365,6 +365,7 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
     view = MeditationControlView(state, vc, panel_msg, voice_channel.name)
     await panel_msg.edit(embed=embed, view=view)
 
+    first_pass = True
     try:
         for _ in range(loops):
             state["index"] = 0
