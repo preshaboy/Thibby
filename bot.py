@@ -262,13 +262,17 @@ class MeditationControlView(nextcord.ui.View):
         except Exception as e:
             print(f"Button response skipped: {e}")
 
-    async def refresh(self, *args, **kwargs):
+    async def repost(self):
+        old_msg = self.msg
         embed = build_control_embed(self.state, self.channel_name)
         try:
-            await self.msg.edit(embed=embed, view=self)
-        except Exception:
-            pass
-
+            self.msg = await self.vc.channel.send(embed=embed, view=self)
+            await delete_msg_safe(old_msg)
+        except Exception as e:
+            print(f"Panel repost skipped: {e}")
+    
+    async def refresh(self, *args, **kwargs):
+        embed = build_control_embed(self.state, self.channel_name)
         try:
             await self.msg.edit(embed=embed, view=self)
         except Exception:
@@ -368,7 +372,10 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
                 if not vc.is_connected():
                     return
                 state["action"] = None
-                await view.refresh()
+                if first_pass:
+                    first_pass = False
+                 else:
+                    await view.repost()
                 await play_track_with_guard(vc, playlist[state["index"]], state["volume"])
                 if not vc.is_connected():
                     return
@@ -390,7 +397,7 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
         view.stop()
         if vc.is_connected():
             await vc.disconnect()
-        await delete_msg_safe(panel_msg)
+        await delete_msg_safe(view.msg)
         await delete_msg_safe(start_msg)
         if not was_stopped:
             end_msg = await ctx.send(end_text)
@@ -485,8 +492,10 @@ async def run_guided_session(track: dict, lead_minutes: int):
         f"<@&{ROLE_TO_PING_ID}>\n\n{cryptic_text}\n\n"
         f"*React with {chosen_emoji} for rollcall if you're entering __{voice_channel.name}__ or tuning in from afar..*"
     )
+    for emoji in rollcall_emojis:
     try:
-        await warning_msg.add_reaction("🌙")
+        await warning_msg.add_reaction(emoji)
+        await asyncio.sleep(0.25)
     except Exception:
         pass
 
@@ -555,7 +564,7 @@ async def on_message(message):
             print(f"Failed to add reaction: {e}")
 
     now_ts = asyncio.get_running_loop().time()
-    triggers = ("thibby", "meditate", "meditation", "sleep", "aśe", "chakra", "breathe")
+    triggers = ("thibby", "meditate", "meditation", "sleep", "aśe", "chakra", "dream", "breathe")
     if (mentioned or any(w in lower for w in triggers)) and (now_ts - last_ai_reply_time > 1):
         reply = await generate_free_reply(message.content, channel=message.channel)
         if reply:
