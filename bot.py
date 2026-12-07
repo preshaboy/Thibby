@@ -377,6 +377,7 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
                     first_pass = False
                 else:
                     await view.repost()
+                     last_posted_index = state["index"]
                 await play_track_with_guard(vc, playlist[state["index"]], state["volume"])
                 if not vc.is_connected():
                     return
@@ -388,7 +389,7 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
                     state["index"] += 1
                 await asyncio.sleep(2)
     except Exception as e:
-        await ctx.send(f"🧿 I could not load my tracks, seeker: {e}", delete_after=10)
+        await ctx.send(f"🧿 I could not load my tracks, seeker: {e}", delete_after=30)
     
     finally:
         guild_id = voice_channel.guild.id
