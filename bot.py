@@ -37,13 +37,13 @@ SLEEP_PLAYLIST = [
 ]
 
 GUIDED_MEDITATION = [
-    {"url": "https://ia601800.us.archive.org/12/items/meditation-2_202610/MEDITATION%202.mp3", "duration": "5 Minutes", "theme": "Heart-Brain Cohesion"},
+    {"url": "https://ia6018u00.us.archive.org/12/items/meditation-2_202610/MEDITATION%202.mp3", "duration": "5 Minutes", "theme": "Heart-Brain Cohesion"},
     {"url": "https://ia601800.us.archive.org/12/items/meditation-2_202610/MEDITATION%203.mp3", "duration": "5 Minutes", "theme": "Global Healing Meditation"},
     {"url": "https://ia600700.us.archive.org/13/items/viking-meditation/3%20Minute%20Breathing%20Meditation.mp3", "duration": "3 Minutes", "theme": "Breathing Meditation"},
     {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/5%20Minute%20Body%20Scan%20Meditation.mp3", "duration": "5 Minutes", "theme": "Body Scan Meditation"},
     {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/An%20Honest%20Meditation.mp3", "duration": "2 Minutes", "theme": "A Very Honest Meditation"},
     {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/Breathing%20Meditation.mp3", "duration": "5 Minutes", "theme": "Breathing Meditation"},
-    {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/Nesso.mp3", "duration": "7 Minutes", "theme": "Heilung Meditation: 'Nesso' A Spooky & Serpentine Neopaganfolk Meditation"},
+    {"url": "https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Vibe%20Flute%203%20Meditation.mp3", "duration": "2 Minutes", "theme": "A 432 hz Cortisol Reset for a Calm Mind"},
     {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/Overcome%20Imposter%20Syndrome%205%20Min%20Meditation.mp3", "duration": "5 Minutes", "theme": "Overcome Imposter Syndrome Meditation"},
     {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/Yoga%20Meditation%20.mp3", "duration": "6 Minutes", "theme": "Guided Yoga Meditation"},
     {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/SpongeBob%20Meditation%20.mp3", "duration": "2 Minutes", "theme": "SpongeBob Meditation"},
@@ -66,6 +66,7 @@ bot = commands.Bot(command_prefix="!", intents=intents)
 last_ai_reply_time = 0.0
 active_sessions: set[int] = set()
 stopped_early: set[int] = set()
+active_playlist_states: dict[int, dict] = {}
 
 
 async def greenpt_chat(prompt: str, max_tokens: int = 400, temperature: float = 0.85, channel=None) -> str | None:
@@ -359,7 +360,8 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
 
     active_sessions.add(voice_channel.guild.id)
     session_quote = await generate_session_parable(mode, channel=ctx.channel)
-    state = {"mode": mode, "playlist": playlist, "index": 0, "loop_track": False, "volume": 1.0, "action": None, "last_seek": 0.0, "quote": session_quote,}
+    state = {"mode": mode, "playlist": playlist, "index": 0, "loop_track": False, "volume": 1.0, "action": None, "last_seek": 0.0, "quote": session_quote, "interrupt_track: None",}
+    active_playlist_states[voice_channel.guild.id] = state
     embed = build_control_embed(state, voice_channel.name)
     panel_msg = await voice_channel.send(embed=embed)
     view = MeditationControlView(state, vc, panel_msg, voice_channel.name)
@@ -372,6 +374,30 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
             while state["index"] < len(playlist):
                 if not vc.is_connected():
                     return
+                    
+                if state.get("interrupt_track"):
+                    guided = state["interrupt_track"]
+                    state["interrupt_track"] = None
+                    state["action"] = None
+                    original_mode = state["mode"]
+                    state["mode"] = f"Guided — {guided['theme']}"
+                    await view.refresh()
+                    
+                    await play_track_with_guard(vc, guided["url"], state["volume"])
+                    
+                    state["mode"] = original_mode
+                    await view.refresh()
+                    if not vc.is_connected():
+                        return
+                    text_ch = bot.get_channel(TEXT_CHANNEL_ID)
+                    if text_ch:
+                        end_msg = await text_ch.send(
+                            f"The **{guided['duration']}** passage (*{guided['theme']}*) has dissolved back into the ether. 🌑 Returning to **{state['mode']}**..."
+                        )
+                        await delete_msg_safe(end_msg, delay=15)
+                    await asyncio.sleep(2)
+                    continue
+                    
                 state["action"] = None
                 if first_pass:
                     first_pass = False
@@ -396,6 +422,7 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
         was_stopped = guild_id in stopped_early
         stopped_early.discard(guild_id)
         active_sessions.discard(guild_id)
+        active_playlist_states.pop(guild_id, None)
         view.stop()
         if vc.is_connected():
             await vc.disconnect()
@@ -483,8 +510,6 @@ async def run_guided_session(track: dict, lead_minutes: int):
     voice_channel = bot.get_channel(VOICE_CHANNEL_ID)
     if not text_channel or not voice_channel:
         return
-    if voice_channel.guild.voice_client and voice_channel.guild.voice_client.is_connected():
-        return
 
     rollcall_emojis = ["🌙", "🪷", "🪻", "🔮", "🌌", "🪬", "<:solunar:1578372289940947115>", "<:trappedthib:1573510206506406049>"]
     chosen_emoji = random.choice(rollcall_emojis)
@@ -494,16 +519,36 @@ async def run_guided_session(track: dict, lead_minutes: int):
         f"{cryptic_text}\n\n"
         f"*React with {chosen_emoji} if you're entering *{voice_channel.name}* or tuning in from afar..*"
     )
-        try:
-            await warning_msg.add_reaction(chosen_emoji)
-            await asyncio.sleep(0.25)
-        except Exception:
-            pass
+    try:
+        await warning_msg.add_reaction(chosen_emoji)
+        await asyncio.sleep(0.25)
+    except Exception:
+        pass
 
     await asyncio.sleep(lead_minutes * 60)
-    if voice_channel.guild.voice_client and voice_channel.guild.voice_client.is_connected():
+    await delete_msg_safe(warning_msg)
+    
+    guild_id = voice_channel.guild.id
+    running_state = active_playlist_states.get(guild_id)
+    existing_vc = voice_channel.guild.voice_client
+
+    # Case 1: Only interrupt an active !sleep session
+    if (
+        running_state
+        and running_state.get("mode") == "8-Hour Sleep Field"
+        and existing_vc
+        and existing_vc.is_connected()
+    ):
+        running_state["interrupt_track"] = track
+        if existing_vc.is_playing() or existing_vc.is_paused():
+            existing_vc.stop()
         return
 
+    # Case 2: Another session (like !ase or !star) is active -> do not interrupt
+    if existing_vc and existing_vc.is_connected():
+        return
+
+    # Case 3: Idle -> connect standalone, play the guided track, then disconnect
     try:
         vc = await connect_clean(voice_channel)
     except Exception as e:
@@ -517,7 +562,7 @@ async def run_guided_session(track: dict, lead_minutes: int):
             await vc.disconnect()
         await delete_msg_safe(warning_msg)
         end_msg = await text_channel.send(
-            f"🌑 The **{track['duration']}** passage (*{track['theme']}*) has dissolved back into the ether. Asé."
+            f"The **{track['duration']}** passage (*{track['theme']}*) has dissolved back into the ether. 🌑 Asé.."
         )
         await delete_msg_safe(end_msg, delay=15)
 
