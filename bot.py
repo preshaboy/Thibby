@@ -39,7 +39,7 @@ SLEEP_PLAYLIST = [
 ]
 
 GUIDED_MEDITATION = [
-    {"url": "https://ia6018u00.us.archive.org/12/items/meditation-2_202610/MEDITATION%202.mp3", "duration": "5 Minutes", "theme": "Heart-Brain Cohesion"},
+    {"url": "https://ia601800.us.archive.org/12/items/meditation-2_202610/MEDITATION%202.mp3", "duration": "5 Minutes", "theme": "Heart-Brain Cohesion"},
     {"url": "https://ia601800.us.archive.org/12/items/meditation-2_202610/MEDITATION%203.mp3", "duration": "5 Minutes", "theme": "Global Healing Meditation"},
     {"url": "https://ia600700.us.archive.org/13/items/viking-meditation/3%20Minute%20Breathing%20Meditation.mp3", "duration": "3 Minutes", "theme": "Breathing Meditation"},
     {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/5%20Minute%20Body%20Scan%20Meditation.mp3", "duration": "5 Minutes", "theme": "Body Scan Meditation"},
@@ -128,7 +128,7 @@ async def generate_free_reply(user_message: str, channel=None) -> str:
         f"Never use en dashes or em dashes. Use commas or periods instead. "
         f"No hashtags, no brackets, or meta commentary. "
     )
-    return await greenpt_chat(prompt, max_tokens=400, temperature=0.85, channel=channel) or fallback
+    result = await greenpt_chat(prompt, max_tokens=400, temperature=0.85, channel=channel)
     if not result:
         print(f"generate_free_reply used fallback for message: {user_message[:80]!r}")
         return fallback
@@ -376,7 +376,14 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
             state["index"] = 0
             while state["index"] < len(playlist):
                 if not vc.is_connected():
-                    return
+                    if guild_id in stopped_early:
+                        return
+                    try:
+                        vc = await connect_clean(voice_channel)
+                        view.vc = vc
+                    except Exception as e:
+                        print(f"Sleep reconnect failed: {e}")
+                        return
                     
                 if state.get("interrupt_track"):
                     guided = state["interrupt_track"]
