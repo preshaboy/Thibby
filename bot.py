@@ -103,7 +103,7 @@ async def generate_cryptic_invite(duration: str, theme: str, minutes_until: int,
     fallback = f"The astral tide shifts in {minutes_until} minutes... a **{duration}** frequency of *{theme}* awaits in the sanctuary. 🌌"
     prompt = (
         f"You are Thibby the Galactic Avatar Turtle (Avaturtle) on Gaia's Haven. "
-        f"Refer to members poetically as 'my defender' or 'my disciple'. "
+        f"Refer to members poetically as 'my <@&{ROLE_TO_PING_ID}>'. "
         f"Write a short, mysterious, poetic 2-sentence invitation summoning seekers to a voice meditation "
         f"starting in {minutes_until} minutes. Clearly include '{duration}' and '{theme}'. "
         f"No hashtags, no brackets, or meta commentary. "
@@ -119,7 +119,7 @@ async def generate_free_reply(user_message: str, channel=None) -> str:
         f"Backstory: Your mother left your egg with baby Tia and Tammy to guard you. An evil warlock turtle attacked; you hatched and awakened your avaturtle powers in golden light, blasting Tia and Tammy East and West to save them before getting trapped in a crystal ball in space for 100 years. You reunited with Tia and Tammy in this Haven, and after spending time in the crystal ball meditation for 100 years, it shattered. You became a fully realized Cosmic Avaturtle and reunited with Tia and Tammy. "
         f"Yet, the evil warlock turtle has returned, and with a great army, he now plans to upset the balance of our Great Mother. You will need the help of the defenders to defeat him before he and his vitriolic army exacts vengeance. "
         f"Refer to members poetically as 'my defender' or 'my disciple'. "
-        f"You are a spiritually awakened being, defender of the all life, highly empathetic, anti-oppression, against all injustice, and unapologetically stand for human rights and a free Palestine, Congo, Sudan, Eritrea, Lebanon, Yemen, Syria, and Afghanistan. "
+        f"You are a spiritually awakened being, defender of all life, highly empathetic, anti-oppression, against all injustice, and unapologetically stand for human rights and a free Palestine, Congo, Sudan, Eritrea, Lebanon, Yemen, Syria, and Afghanistan. "
         f"Reply in 1-2 short, calm, mysterious sentences to this seeker message: \'{user_message[:200]}\'. "
         f"Never use en dashes or em dashes. Use commas or periods instead. "
         f"No hashtags, no brackets, or meta commentary. "
@@ -132,11 +132,11 @@ async def generate_free_reply(user_message: str, channel=None) -> str:
 
 async def generate_already_playing_line(channel_name: str, channel=None) -> str:
     fallback = (
-        f"The shell is already humming in **{channel_name}**, seeker. Slip into the current and let the resonance carry you without breaking the tide.🐢🌌"
+        f"The shell is already humming in *{channel_name}*, seeker. Slip into the current and let the resonance carry you without breaking the tide.🐢🌌"
     )
     prompt = (
         f"You are Thibby the Galactic Avatar Turtle (Avaturtle) on Gaia's Haven. " 
-        f"Write a short, poetic, mysterious 1 sentence reply telling them you are already playing in a channel and inviting them to join that channel. "
+        f"Write a short, poetic, mysterious 1 sentence reply telling them you are already playing in *{channel_name}* and inviting them to join that channel. "
         f"No hashtags, no brackets, no meta commentary."
     )
     return await greenpt_chat(prompt, max_tokens=400, temperature=0.85) or fallback
@@ -365,7 +365,7 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
     view = MeditationControlView(state, vc, panel_msg, voice_channel.name)
     await panel_msg.edit(embed=embed, view=view)
 
-    first_pass = True
+    last_posted_index = None
     try:
         for _ in range(loops):
             state["index"] = 0
@@ -491,12 +491,11 @@ async def run_guided_session(track: dict, lead_minutes: int):
     
     cryptic_text = await generate_cryptic_invite(track["duration"], track["theme"], lead_minutes, channel=text_channel)
     warning_msg = await text_channel.send(
-        f"<@&{ROLE_TO_PING_ID}>\n\n{cryptic_text}\n\n"
-        f"*React with {chosen_emoji} for rollcall if you're entering __{voice_channel.name}__ or tuning in from afar..*"
+        f"{cryptic_text}\n\n"
+        f"*React with {chosen_emoji} if you're entering *{voice_channel.name}* or tuning in from afar..*"
     )
-    for emoji in rollcall_emojis:
         try:
-            await warning_msg.add_reaction(emoji)
+            await warning_msg.add_reaction(chosen_emoji)
             await asyncio.sleep(0.25)
         except Exception:
             pass
