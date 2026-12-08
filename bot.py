@@ -399,9 +399,7 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
                     continue
                     
                 state["action"] = None
-                if first_pass:
-                    first_pass = False
-                else:
+                if state["index"] != last_posted_index:
                     await view.repost()
                     last_posted_index = state["index"]
                 await play_track_with_guard(vc, playlist[state["index"]], state["volume"])
