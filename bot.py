@@ -621,6 +621,16 @@ async def on_message(message):
       sender_note = (
           f"You are replying to {message.author.display_name} (a Haven member). Address them mystically such as 'my defender, my seeker, my spirit, my soul, my disciple'."
       )
+    
+    replied_context = ""
+    if message.reference and message.reference.message_id:
+        try:
+            ref_msg = message.reference.resolved or await message.channel.fetch_message(message.reference.message_id)
+            if ref_msg:
+                replied_context = f"Replying to {ref_msg.author.display_name}: {ref_msg.content[:200]}"
+        except Exception:
+            pass
+
     full_context = f"{sender_note}\n{replied_context}".strip()
 
     lower = message.content.lower()
