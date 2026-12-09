@@ -644,7 +644,7 @@ async def on_message(message):
             print(f"Failed to add reaction: {e}")
 
     now_ts = asyncio.get_running_loop().time()
-    triggers = ("thibby", "meditate", "meditation", "sleep", "aśe", "chakra", "dream", "breathe")
+    triggers = ("thibby", "meditate", "meditation", "aśe", "chakra", "dream", "spiritual")
     if (mentioned or any(w in lower for w in triggers)) and (now_ts - last_ai_reply_time > 2):
         if is_from_tammy:
             tracker = sibling_chat_tracker.get(message.channel.id, {"count": 0, "ts": 0.0})
