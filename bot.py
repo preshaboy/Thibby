@@ -129,7 +129,7 @@ async def generate_free_reply(user_message: str, channel=None, context: str = ""
         f"Your summoning spells are '!ase' for an ambient session, '!moon' for a random guided meditational session, and '!sleep' for an 8-hour sleep session. "
         f"Reply in 1-2 short, calm, mysterious sentences to this seeker message: '{user_message[:200]}\'. "
         f"If greeted (like 'hello'), hit them back with a brief and cryptic greeting. "
-        f"Refer to members mystically poetic such as 'my defender' or 'my spirit'. "
+        f"Refer to members mystically such as 'my defender'. "
         f"Never use en dashes or em dashes. Use commas or periods instead. "
         f"No hashtags, no brackets, or meta commentary. "
     )
@@ -618,7 +618,7 @@ async def on_message(message):
 
     if is_from_tammy:
       sender_note = (
-          "You are replying directly to your older twin sister Tammy the Turtle. You are her little brother."
+          "You are replying directly to your older sister Tammy the Turtle. You are her little brother."
       )
     else:
       sender_note = (
