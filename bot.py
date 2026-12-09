@@ -455,8 +455,7 @@ async def moon(ctx, *, channel_name: str = None):
 
     track = random.choice(GUIDED_MEDITATION)
     start_msg = await ctx.send(
-        f"__{track['theme']}__, (*{track['duration']})*.\n"
-        f"Step into **{voice_channel.name}** if your spirit calls you..."
+        f"I call your spirit unto *{voice_channel.name}* for __{track['theme']}__. I await your arrival seeker..."
     )
     try:
         vc = await connect_clean(voice_channel)
@@ -471,7 +470,7 @@ async def moon(ctx, *, channel_name: str = None):
         if vc.is_connected():
             await vc.disconnect()
         await delete_msg_safe(start_msg)
-        end_msg = await ctx.send(f"*{track['theme']}* ({track['duration']}) is complete. Asé. 🌑")
+        end_msg = await ctx.send(f"*{track['theme']}* is complete. Asé. 🌑")
         await delete_msg_safe(end_msg, delay=20)
 
 
@@ -483,7 +482,7 @@ async def ase(ctx, *, channel_name: str = None):
         PLAYLIST,
         mode="Asé Resonance",
         loops=1,
-        start_text="🌕 Asé seeker. Come meditate with me in **{channel}** and elevate Earth's resonance.",
+        start_text="🌕 Asé seeker. Come meditate with me in *{channel}* and elevate Earth's resonance.",
         end_text="🌑 Our journey is complete. The Avaturtle will return...",
         end_delay=600,
     )
@@ -497,7 +496,7 @@ async def sleep(ctx, *, channel_name: str = None):
         SLEEP_PLAYLIST,
         mode="8-Hour Sleep Field",
         loops=18,
-        start_text="🧞 Asé seeker. We will begin our 8-hour continuous harmonic resonance field in **{channel}**. Join me...",
+        start_text="🌕 Asé seeker. I will begin our 8-hour session in *{channel}*. Join me...",
         end_text="🌗 Our deep night journey is complete. May you rest peacefully! The Avaturtle will return...",
         end_delay=600,
     )
@@ -575,7 +574,7 @@ async def run_guided_session(track: dict, lead_minutes: int):
             await vc.disconnect()
         await delete_msg_safe(warning_msg)
         end_msg = await text_channel.send(
-            f"The **{track['duration']}** passage (*{track['theme']}*) has dissolved back into the ether. 🌑 Asé.."
+            f"Our session has dissolved back into the ether. The Avaturtle shall return. 🌑 Asé.."
         )
         await delete_msg_safe(end_msg, delay=15)
 
