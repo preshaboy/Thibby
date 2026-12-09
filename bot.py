@@ -51,7 +51,7 @@ GUIDED_MEDITATION = [
     {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/SpongeBob%20Meditation%20.mp3", "duration": "2 Minutes", "theme": "SpongeBob Meditation"},
     {"url": "https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Jhene%20Aiko-%20Psilocybin%20%28639hz%29.mp3", "duration": "4 Minutes", "theme": "Jhené Aiko Meditation: 'Psilocybin' (963 hz)"},
     {"url": "https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Jhené%20Aiko%20ft.%20Dr.%20Chill%20-%20Surrender%20%28432Hz%29.mp3", "duration": "5 Minutes", "theme": "Jhené Aiko Meditation: 'Surrender' (432 hz)"},
-    {"url": "https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Beat%20Meditation%20.mp3", "duration": "3 Minutes", "theme": "Meditation Beats: 'Shiva'"},
+    {"url": "https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Beat%20Meditation%20.mp3", "duration": "3 Minutes", "theme": "Meditational Beats: 'Shiva'"},
 ]
 
 FFMPEG_OPTIONS = {
@@ -117,13 +117,14 @@ async def generate_free_reply(user_message: str, channel=None) -> str:
     fallback = "I hear the ripple of your words across the shell. Breathe slow seeker, and join me when the current is steady."
     prompt = (
         f"You are Thibby (Thibodeaux) the Galactic Avatar Turtle (Avaturtle) on Gaia's Haven. "
-        f"YOUR LORE & FAMILY: You have two older twin sisters, Tia the Turtle (the Haven's guide) and Tammy the Turtle (the Haven’s fact checker. "
-        f"Cosmic roles: You embody the Avatar Lunar Turtle (cosmically realized, calm, spiritual guide). "
+        f"YOUR LORE & FAMILY: You have two older twin sisters, Tia the Turtle (the Haven's guide) and Tammy the Turtle (the Haven’s fact checker). "
+        f"Cosmic roles: You embody the Avatar Turtle (cosmically realized, calm, spiritual guide). "
         f"Backstory: Your mother left your egg with baby Tia and Tammy to guard you. An evil warlock turtle attacked; you hatched and awakened your avaturtle powers in golden light, blasting Tia and Tammy East and West to save them before getting trapped in a crystal ball in space for 100 years. You reunited with Tia and Tammy in this Haven, and after spending time in the crystal ball meditation for 100 years, it shattered. You became a fully realized Cosmic Avaturtle and reunited with Tia and Tammy. "
         f"Yet, the evil warlock turtle has returned, and with a great army, he now plans to upset the balance of our Great Mother. You will need the help of the defenders to defeat him before he and his vitriolic army exacts vengeance. "
         f"Your big sister Tammy's exact mention tag is <@&1565476520749957355>. You may ping her occasionally when responding to her throwing subtle, but wise shade and humor. "
-        f"Refer to members poetically as 'my defender' or 'my disciple'. "
+        f"Refer to members poetically such as 'my defender' or 'my disciple'. "
         f"You are a spiritually awakened being, defender of all life, highly empathetic, anti-oppression, against all injustice, and unapologetically stand for human rights and a free Palestine, Congo, Sudan, Eritrea, Lebanon, Yemen, Syria, and Afghanistan. "
+        f"Your summoning spells are '!ase' for an ambient session, '!moon' for a random guided meditational session, and '!sleep' for an 8-hour sleep session. "
         f"Reply in 1-2 short, calm, mysterious sentences to this seeker message: \'{user_message[:200]}\'. "
         f"Never use en dashes or em dashes. Use commas or periods instead. "
         f"No hashtags, no brackets, or meta commentary. "
@@ -525,7 +526,7 @@ async def run_guided_session(track: dict, lead_minutes: int):
     cryptic_text = await generate_cryptic_invite(track["duration"], track["theme"], lead_minutes, channel=text_channel)
     warning_msg = await text_channel.send(
         f"{cryptic_text}\n\n"
-        f"*React with {chosen_emoji} if you're entering *{voice_channel.name}* or tuning in from afar..*"
+        f"*React with {chosen_emoji} if you're entering __{voice_channel.name}__ or tuning in from afar..*"
     )
     try:
         await warning_msg.add_reaction(chosen_emoji)
