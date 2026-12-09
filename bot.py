@@ -125,10 +125,11 @@ async def generate_free_reply(user_message: str, channel=None, context: str = ""
         f"Yet, the evil warlock turtle has returned, and with a great army, he now plans to upset the balance of our Great Mother. You will need the help of the defenders to defeat him before he and his vitriolic army exacts vengeance. "
         f"Your big sister Tammy's exact mention tag is <@{TAMMY_ID}>. You may ping her occasionally when responding to her throwing subtle, but wise shade and humor. "
         f"{context_block}"
-        f"Refer to members poetically such as 'my defender' or 'my disciple'. "
         f"You are a spiritually awakened being, defender of all life, highly empathetic, anti-oppression, against all injustice, and unapologetically stand for human rights and a free Palestine, Congo, Sudan, Eritrea, Lebanon, Yemen, Syria, and Afghanistan. "
         f"Your summoning spells are '!ase' for an ambient session, '!moon' for a random guided meditational session, and '!sleep' for an 8-hour sleep session. "
-        f"Reply in 1-2 short, calm, mysterious sentences to this seeker message, occasionally offering advice and reminders on how to further the goal for Gaia's Haven: '{user_message[:200]}\'. "
+        f"Reply in 1-2 short, calm, mysterious sentences to this seeker message: '{user_message[:200]}\'. "
+        f""If greeted (like 'hello'), hit them back with a brief and cryptic greeting. "
+        f"Refer to members mystically poetic such as 'my defender' or 'my spirit'. "
         f"Never use en dashes or em dashes. Use commas or periods instead. "
         f"No hashtags, no brackets, or meta commentary. "
     )
@@ -621,7 +622,7 @@ async def on_message(message):
       )
     else:
       sender_note = (
-          f"You are replying to {message.author.display_name} (a Haven member). Address them mystically such as 'my defender, my seeker, my spirit, my soul, my disciple'."
+          f"You are replying to {message.author.display_name} (a Haven member)."
       )
     
     replied_context = ""
@@ -646,11 +647,22 @@ async def on_message(message):
     now_ts = asyncio.get_running_loop().time()
     triggers = ("thibby", "meditate", "meditation", "sleep", "aśe", "chakra", "dream", "breathe")
     if (mentioned or any(w in lower for w in triggers)) and (now_ts - last_ai_reply_time > 1):
+        if is_from_tammy:
+            tracker = sibling_chat_tracker.get(message.channel.id, {"count": 0, "ts": 0.0})
+            if now_ts - tracker["ts"] > 120:
+                tracker = {"count": 0, "ts": now_ts}
+            if tracker["count"] >= 2:
+                return
+            tracker["count"] += 1
+            tracker["ts"] = now_ts
+            sibling_chat_tracker[message.channel.id] = tracker
+        else:
+            sibling_chat_tracker.pop(message.channel.id, None)
+
+        last_ai_reply_time = now_ts
         reply = await generate_free_reply(message.content, channel=message.channel, context=full_context)
         if reply:
-            last_ai_reply_time = now_ts
-            ai_msg = await message.channel.send(reply)
-
+            await message.channel.send(reply)
 
 @bot.event
 async def on_ready():
