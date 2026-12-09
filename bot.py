@@ -609,14 +609,51 @@ async def on_message(message):
     await bot.process_commands(message)
     if message.author == bot.user or message.content.startswith("!"):
         return
+   
+    is_from_tammy = message.author.id == TAMMY_ID
 
-    if message.author.id == TAMMY_ID:
+  # 2-reply cap when Tammy is talking to Thibby (resets after 60s of quiet)
+    if is_from_tammy:
+      now = time.time()
+      tracker = sibling_chat_tracker.get(
+          message.channel.id, {"count": 0, "last_time": 0}
+      )
+      if now - tracker["last_time"] > 60:
+        tracker["count"] = 0
+      if tracker["count"] >= 2:
+        return
+      tracker["count"] += 1
+      tracker["last_time"] = now
+      sibling_chat_tracker[message.channel.id] = tracker
+    else:
+      sibling_chat_tracker[message.channel.id] = {
+          "count": 0,
+          "last_time": time.time(),
+      }
+
+  # Fetch any replied-to message so Thibby sees reply context too
+    replied_context = ""
+    if message.reference and message.reference.message_id:
+      try:
+        ref_msg = (
+            message.reference.resolved
+            or await message.channel.fetch_message(message.reference.message_id)
+        )
+        if ref_msg:
+          replied_context = (
+              f"Message from {ref_msg.author.display_name} being replied"
+              f" to:\n{ref_msg.content}"
+          )
+      except Exception:
+        pass
+
+    if is_from_tammy:
       sender_note = (
-          "You are replying directly to your big twin sister Tammy the Turtle. Address her directly as Tammy or big sis. 
+          "You are replying directly to your big twin sister Tammy the Turtle. Address her directly as Tammy or big sis."
       )
     else:
       sender_note = (
-          f"You are replying to {message.author.display_name} (a Haven member). Address them mysteriously such as 'defender, seeker, spirit, soul, being of love, disciple'."
+          f"You are replying to {message.author.display_name} (a Haven member). Address them mystically such as 'my defender, my seeker, my spirit, my soul, my disciple'."
       )
     full_context = f"{sender_note}\n{replied_context}".strip()
 
@@ -631,7 +668,7 @@ async def on_message(message):
     now_ts = asyncio.get_running_loop().time()
     triggers = ("thibby", "meditate", "meditation", "sleep", "aśe", "chakra", "dream", "breathe")
     if (mentioned or any(w in lower for w in triggers)) and (now_ts - last_ai_reply_time > 1):
-        reply = await generate_free_reply(message.content, channel=message.channel)
+        reply = await generate_free_reply(message.content, channel=message.channel, context=full_context)
         if reply:
             last_ai_reply_time = now_ts
             ai_msg = await message.channel.send(reply)
