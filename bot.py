@@ -610,6 +610,16 @@ async def on_message(message):
     if message.author == bot.user or message.content.startswith("!"):
         return
 
+    if message.author.id == TAMMY_ID:
+      sender_note = (
+          "You are replying directly to your big twin sister Tammy the Turtle. Address her directly as Tammy or big sis. 
+      )
+    else:
+      sender_note = (
+          f"You are replying to {message.author.display_name} (a Haven member). Address them mysteriously such as 'defender, seeker, spirit, soul, being of love, disciple'."
+      )
+    full_context = f"{sender_note}\n{replied_context}".strip()
+
     lower = message.content.lower()
     mentioned = bot.user in message.mentions
     if mentioned or any(w in lower for w in ("thibby", "thibodeaux", "meditation", "sleep", "meditate", "avaturtle")):
