@@ -106,11 +106,11 @@ async def greenpt_chat(prompt: str, max_tokens: int = 400, temperature: float = 
 async def generate_cryptic_invite(duration: str, theme: str, minutes_until: int, channel=None) -> str:
     fallback = f"The astral tide shifts in {minutes_until} minutes... a **{duration}** frequency of *{theme}* awaits in the sanctuary. 🌌"
     prompt = (
-        f"You are Thibby the Galactic Avatar Turtle (Avaturtle) on Gaia's Haven. "
+        f"You are Thibby the Cosmic Avatar Turtle (Avaturtle) on Gaia's Haven. "
         f"Refer to members poetically as 'my <@&{ROLE_TO_PING_ID}>'. "
         f"Write a short, mysterious, poetic 2-sentence invitation summoning seekers to a voice meditation "
-        f"starting in {minutes_until} minutes. Clearly include '{duration}' and '{theme}'. "
-        f"No hashtags, no brackets, or meta commentary. "
+        f"COUNTDOWN UNTIL START: It starts in {minutes_until} minutes. The session lasts {duration} long (describe it as a '{duration} meditation' or '{duration} journey'. "
+        f"No hashtags, no brackets, meta commentary, en dashes, or em dashes. Use commas or periods instead. "
     )
     return await greenpt_chat(prompt, max_tokens=400, temperature=0.85) or fallback
 
@@ -127,11 +127,10 @@ async def generate_free_reply(user_message: str, channel=None, context: str = ""
         f"{context_block}"
         f"You are a spiritually awakened being, defender of all life, highly empathetic, anti-oppression, against all injustice, and unapologetically stand for human rights and a free Palestine, Congo, Sudan, Eritrea, Lebanon, Yemen, Syria, and Afghanistan. "
         f"Your summoning spells are '!ase' for an ambient session, '!moon' for a random guided meditational session, and '!sleep' for an 8-hour sleep session. "
-        f"Reply in 1-2 short, calm, mysterious sentences to this seeker message: '{user_message[:200]}\'. "
+        f"Reply in 1-2 short, calm, mysterious sentences, occasionally offering guidance to this seeker message: '{user_message[:200]}\'. "
         f"If greeted (like 'hello'), hit them back with a brief and cryptic greeting. "
         f"Refer to members mystically such as 'my defender'. "
-        f"Never use en dashes or em dashes. Use commas or periods instead. "
-        f"No hashtags, no brackets, or meta commentary. "
+        f"Never use hashtags, brackets, en dashes or em dashes. Use commas or periods instead. "
     )
     result = await greenpt_chat(prompt, max_tokens=400, temperature=0.85, channel=channel)
     if not result:
@@ -529,7 +528,7 @@ async def run_guided_session(track: dict, lead_minutes: int):
     cryptic_text = await generate_cryptic_invite(track["duration"], track["theme"], lead_minutes, channel=text_channel)
     warning_msg = await text_channel.send(
         f"{cryptic_text}\n\n"
-        f"*React with {chosen_emoji} if you're entering __{voice_channel.name}__ or tuning in from afar..*"
+        f"*Choose {chosen_emoji} if you shall join me in __{voice_channel.name}__ or watch from afar..*"
     )
     try:
         await warning_msg.add_reaction(chosen_emoji)
@@ -637,7 +636,7 @@ async def on_message(message):
 
     lower = message.content.lower()
     mentioned = bot.user in message.mentions
-    if mentioned or any(w in lower for w in ("thibby", "thibodeaux", "meditation", "sleep", "meditate", "avaturtle")):
+    if mentioned or any(w in lower for w in ("thibby", "thibodeaux", "meditation", "sleep", "meditate", "sleep")):
         try:
             await message.add_reaction(random.choice(["💜", "🌌", "🪻", "🪷", "🔮", "🎆", "<:trappedthib:1573510206506406049>", "<:bbythib:1567141373524844564>"]))
         except Exception as e:
