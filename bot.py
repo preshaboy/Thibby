@@ -402,11 +402,20 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
                     state["mode"] = original_mode
                     await view.refresh()
                     if not vc.is_connected():
-                        return
+                        if guild_id in stopped_early:
+                           return
+                        try:
+                            vc = await connect_clean(voice_channel)
+                            view.vc = vc
+                         except Exception as e:
+                             print(f"Sleep session reconnect failed: {e}")
+                              return
+                          await view.refresh()
+                        
                     text_ch = bot.get_channel(TEXT_CHANNEL_ID)
                     if text_ch:
                         end_msg = await text_ch.send(
-                            f"The **{guided['duration']}** passage (*{guided['theme']}*) has dissolved back into the ether. 🌑 Returning to **{state['mode']}**..."
+                            f"Our {guided['duration']} session, *{guided['theme']}* has dissolved back into the ether. 🌑 I shall resume our *{state['mode']}*..."
                         )
                         await delete_msg_safe(end_msg, delay=15)
                     await asyncio.sleep(2)
