@@ -403,14 +403,14 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
                     await view.refresh()
                     if not vc.is_connected():
                         if guild_id in stopped_early:
-                           return
+                            return
                         try:
                             vc = await connect_clean(voice_channel)
                             view.vc = vc
-                         except Exception as e:
-                             print(f"Sleep session reconnect failed: {e}")
-                              return
-                          await view.refresh()
+                        except Exception as e:
+                            print(f"Sleep session reconnect failed: {e}")
+                            return
+                    await view.refresh()
                         
                     text_ch = bot.get_channel(TEXT_CHANNEL_ID)
                     if text_ch:
