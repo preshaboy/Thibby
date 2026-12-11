@@ -255,6 +255,23 @@ def build_control_embed(state: dict, channel_name: str) -> nextcord.Embed:
     embed.set_footer(text="Gaia's Haven 🪷 • Avaturtle Audio Controls")
     return embed
 
+def build_guided_embed(track: dict, channel_name: str, mode_label: str, quote: str = "") -> nextcord.Embed:
+    quote_txt = quote.strip().strip("*")
+    quote_block = f"\n\n*{quote_txt}*" if quote_txt else ""
+    embed = nextcord.Embed(
+        description=(
+            f"## Thibby's Guided Session <:thibbystate:1579613969331654687>\n"
+            f"Resonating in **{channel_name}**.{quote_block}\n\n"
+            f"🌕 **Mode:** {mode_label}\n"
+            f"🪷 **Passage:** {track['theme']}\n"
+            f"⏳ **Duration:** `{track['duration']}`"
+        ),
+        color=0x5e11f7,
+        timestamp=datetime.now(timezone.utc),
+    )
+    embed.set_footer(text="Gaia's Haven 🪷 • Avaturtle Guided Session")
+    return embed
+
 class MeditationControlView(nextcord.ui.View):
     def __init__(self, state: dict, vc: nextcord.VoiceClient, msg: nextcord.Message, channel_name: str):
         super().__init__(timeout=None)
@@ -455,6 +472,14 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
 
 
 @bot.command()
+async def spark(ctx, lead_minutes: int = 5):
+    await delete_msg_safe(ctx.message)
+    lead_minutes = max(0, min(60, lead_minutes))
+    track = random.choice(GUIDED_MEDITATION)
+    bot.loop.create_task(run_guided_session(track, lead_minutes))
+
+
+@bot.command()
 async def moon(ctx, *, channel_name: str = None):
     await delete_msg_safe(ctx.message)
     voice_channel = await resolve_voice_channel(ctx, channel_name)
@@ -471,6 +496,10 @@ async def moon(ctx, *, channel_name: str = None):
         await ctx.send(f"🧿 I could not connect to the voice channel: {e}", delete_after=5)
         await delete_msg_safe(start_msg)
         return
+
+    quote = await generate_session_parable("Lunar Guided Meditation", channel=ctx.channel)
+    ui_embed = build_guided_embed(track, voice_channel.name, mode_label="Lunar Guided Meditation", quote=quote)
+    ui_msg = await ctx.send(embed=ui_embed)
 
     try:
         await play_track_with_guard(vc, track["url"])
@@ -576,12 +605,16 @@ async def run_guided_session(track: dict, lead_minutes: int):
     if existing_vc and existing_vc.is_connected():
         return
 
-    # Case 3: Idle -> connect standalone, play the guided track, then disconnect
+    # Case 3: Idle -> connect standalone, post buttonless UI embed, play the guided track, then disconnect
     try:
         vc = await connect_clean(voice_channel)
     except Exception as e:
         print(f"Guided session failed to connect: {e}")
         return
+
+    quote = await generate_session_parable("Guided Meditation", channel=text_channel)
+    ui_embed = build_guided_embed(track, voice_channel.name, mode_label="Random Guided Meditation", quote=quote)
+    ui_msg = await text_channel.send(embed=ui_embed)
 
     try:
         await play_track_with_guard(vc, track["url"])
