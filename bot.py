@@ -71,6 +71,7 @@ active_sessions: set[int] = set()
 stopped_early: set[int] = set()
 active_playlist_states: dict[int, dict] = {}
 sibling_chat_tracker: dict[int, dict] = {}
+pending_session_offers: dict[tuple[int, int], dict] = {}
 
 async def greenpt_chat(prompt: str, max_tokens: int = 400, temperature: float = 0.85, channel=None) -> str | None:
     if not GREENPT_API_KEY:
@@ -127,7 +128,6 @@ async def generate_free_reply(user_message: str, channel=None, context: str = ""
         f"{context_block}"
         f"You are a spiritually awakened being, defender of all life, highly empathetic, anti-oppression, against all injustice, and unapologetically stand for human rights and a free Palestine, Congo, Sudan, Eritrea, Lebanon, Yemen, Syria, and Afghanistan. "
         f"Your secret summoning spells are '!ase' for an ambient session, '!moon' for a random guided meditational session, and '!sleep' for an 8-hour sleep session. Only give out this information when asked. "
-        f"If a member asks for a meditation, ONLY tyle your command '!moon' in one message and a member asks for a sleep session ONLY type your command '!sleep' in one message. "
         f"Reply in 1-2 short, calm, mysterious sentences, occasionally offering guidance to this seeker message: '{user_message[:200]}\'. "
         f"If greeted (like 'hello'), hit them back with a brief and cryptic greeting. "
         f"Refer to members mystically such as 'my defender'. "
@@ -644,6 +644,7 @@ async def on_message(message):
 
     full_context = f"{sender_note}\n{replied_context}".strip()
 
+    key = (message.channel.id, message.author.id)
     lower = message.content.lower()
     mentioned = bot.user in message.mentions
     if mentioned or any(w in lower for w in ("thibby", "thibodeaux", "meditation", "sleep", "meditate", "sleep")):
@@ -653,6 +654,44 @@ async def on_message(message):
             print(f"Failed to add reaction: {e}")
 
     now_ts = asyncio.get_running_loop().time()
+
+    # Step 1: If this member has a recent pending offer (< 120s) and says yes, start it
+    offer = pending_session_offers.get(key)
+    if offer and (now_ts - offer["created_at"] <= 120):
+        confirm_words = ("yes", "yeah", "yep", "sure", "please", "do it", "open it", "start it", "let's do it", "lets do it")
+        if any(w == lower or lower.startswith(w + " ") or lower.startswith(w + ",") or f" {w}" in f" {lower}" for w in confirm_words):
+            pending_session_offers.pop(key, None)
+            fake_ctx = await bot.get_context(message)
+            mode_kind = offer["kind"]
+            if mode_kind == "sleep":
+                bot.loop.create_task(sleep(fake_ctx))
+            elif mode_kind == "ase":
+                bot.loop.create_task(ase(fake_ctx))
+            else:
+                bot.loop.create_task(moon(fake_ctx))
+            return
+    elif offer:
+        pending_session_offers.pop(key, None)
+
+    # Step 2: Detect if the member is asking for sleep, ambient, or guided meditation
+    asks_sleep = any(p in lower for p in ("sleep session", "put me to sleep", "need sleep", "8 hour", "8-hour"))
+    asks_ase = any(p in lower for p in ("ambient session", "ase session", "asé session", "harmonic resonance"))
+    asks_meditation = any(p in lower for p in ("meditation", "meditate", "guided", "calm my mind", "need peace"))
+    offered_kind = "sleep" if asks_sleep else ("ase" if asks_ase else ("moon" if asks_meditation else None))
+    
+    # Step 3
+    if offered_kind and (mentioned or "thibby" in lower):
+        pending_session_offers[key] = {"kind": offered_kind, "created_at": now_ts}
+        offer_label = {
+            "sleep": "the 8-hour sleep session",
+            "ase": "an ambient resonance session",
+            "moon": "a guided meditation",
+        }[offered_kind]
+        full_context = (
+            f"{full_context}\n"
+            f"Ask {message.author.display_name} gently if they want you to open {offer_label} in voice right now."
+        ).strip()
+    
     triggers = ("thibby", "meditate", "meditation", "aśe", "chakra", "dream", "spiritual")
     if (mentioned or any(w in lower for w in triggers)) and (now_ts - last_ai_reply_time > 2):
         if is_from_tammy:
