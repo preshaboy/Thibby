@@ -575,6 +575,7 @@ async def run_guided_session(track: dict, lead_minutes: int):
     )
     invite_embed.set_footer(text="Gaia's Haven 🪷 • Cosmic Rollcall")
     
+    warning_msg = await text_channel.send(embed=invite_embed)
     try:
         await warning_msg.add_reaction(chosen_emoji)
         await asyncio.sleep(0.25)
