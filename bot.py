@@ -658,34 +658,43 @@ async def on_message(message):
     # Step 1: If this member has a recent pending offer (< 120s) and says yes, start it
     offer = pending_session_offers.get(key)
     if offer and (now_ts - offer["created_at"] <= 120):
-        confirm_words = ("yes", "yeah", "yep", "sure", "please", "do it", "open it", "start it", "let's do it", "lets do it")
+        confirm_words = ("yes", "yeah", "yep", "yup", "sure", "please", "do it", "open it", "start it", "let's do it", "lets do it")
         if any(w == lower or lower.startswith(w + " ") or lower.startswith(w + ",") or f" {w}" in f" {lower}" for w in confirm_words):
             pending_session_offers.pop(key, None)
             fake_ctx = await bot.get_context(message)
             mode_kind = offer["kind"]
+            target_vc = offer.get("channel_name")
             if mode_kind == "sleep":
-                bot.loop.create_task(sleep(fake_ctx))
+                bot.loop.create_task(sleep(fake_ctx, channel_name=target_vc))
             elif mode_kind == "ase":
-                bot.loop.create_task(ase(fake_ctx))
+                bot.loop.create_task(ase(fake_ctx, channel_name=target_vc))
             else:
-                bot.loop.create_task(moon(fake_ctx))
+                bot.loop.create_task(moon(fake_ctx, channel_name=target_vc))
             return
     elif offer:
         pending_session_offers.pop(key, None)
 
     # Step 2: Detect if the member is asking for sleep, ambient, or guided meditation
-    asks_sleep = any(p in lower for p in ("sleep session", "put me to sleep", "need sleep", "8 hour", "8-hour"))
-    asks_ase = any(p in lower for p in ("ambient session", "ase session", "asé session", "harmonic resonance"))
+    asks_sleep = any(p in lower for p in ("sleep session", "sleep meditation", "put me to sleep", "need sleep", "8 hour", "i want to sleep"))
+    asks_ase = any(p in lower for p in ("ambient session", "ase session", "asé session", "audio meditations"))
     asks_meditation = any(p in lower for p in ("meditation", "meditate", "guided", "calm my mind", "need peace"))
     offered_kind = "sleep" if asks_sleep else ("ase" if asks_ase else ("moon" if asks_meditation else None))
     
+    # Extract an optional voice channel name like "in stu" or "in voice chat"
+    vc_match = re.search(r"\b(?:in|inside|into)\s+(?:the\s+)?([a-z0-9_-]{2,30})\b", lower)
+    requested_vc = vc_match.group(1) if vc_match else None
+    # Avoid treating common non-channel words after "in" as a channel name unless needed
+    if requested_vc in ("voice", "vc", "chat", "here"):
+        requested_vc = None
+    
     # Step 3
     if offered_kind and (mentioned or "thibby" in lower):
-        pending_session_offers[key] = {"kind": offered_kind, "created_at": now_ts}
+        pending_session_offers[key] = {"kind": offered_kind, "channel_name": requested_vc, "created_at": now_ts}
+        vc_hint = f" in '{requested_vc'" if requested_vc else ""
         offer_label = {
-            "sleep": "the 8-hour sleep session",
-            "ase": "an ambient resonance session",
-            "moon": "a guided meditation",
+            "sleep": "the 8-hour sleep session{vc_hint}",
+            "ase": "an ambient resonance session{vc_hint}",
+            "moon": "a guided meditation{vc_hint}",
         }[offered_kind]
         full_context = (
             f"{full_context}\n"
