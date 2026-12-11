@@ -568,12 +568,12 @@ async def run_guided_session(track: dict, lead_minutes: int):
         description=(
             f"# Random Meditation Time! <:thibbystate:1579613969331654687>\n"
             f"{cryptic_text}\n\n"
-            f"*Choose {chosen_emoji} if you will join **{voice_channel.name}** or watch..*"
+            f"*Choose {chosen_emoji} if you will join **{voice_channel.name}** or only watch...*"
         ),
         color=0x5e11f7,
         timestamp=datetime.now(timezone.utc),
     )
-    invite_embed.set_footer(text="⋆⁺₊⋆ ☀︎ ⋆⁺₊⋆ Cosmic Rollcall ⋆⁺₊⋆ ☾ ⋆⁺₊⋆")
+    invite_embed.set_footer(text="Cosmic Rollcall ✨")
     
     warning_msg = await text_channel.send(embed=invite_embed)
     try:
