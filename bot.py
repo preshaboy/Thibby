@@ -71,7 +71,6 @@ active_sessions: set[int] = set()
 stopped_early: set[int] = set()
 active_playlist_states: dict[int, dict] = {}
 sibling_chat_tracker: dict[int, dict] = {}
-pending_session_offers: dict[tuple[int, int], dict] = {}
 
 async def greenpt_chat(prompt: str, max_tokens: int = 400, temperature: float = 0.85, channel=None) -> str | None:
     if not GREENPT_API_KEY:
@@ -115,11 +114,22 @@ async def generate_cryptic_invite(duration: str, theme: str, minutes_until: int,
     )
     return await greenpt_chat(prompt, max_tokens=400, temperature=0.85) or fallback
 
+async def generate_already_playing_line(channel_name: str, channel=None) -> str:
+    fallback = (
+        f"The shell is already humming in *{channel_name}*, seeker. Slip into the current and let the resonance carry you without breaking the tide.🐢🌌"
+    )
+    prompt = (
+        f"You are Thibby the Cosmic Avatar Turtle (Avaturtle) on Gaia's Haven. " 
+        f"Write a short, poetic, mysterious 1 sentence reply telling them you are already playing in *{channel_name}* and inviting them to join that channel. "
+        f"No hashtags, no brackets, meta commentary, en dashes, or em dashes. Use commas or periods instead. "
+    )
+    return await greenpt_chat(prompt, max_tokens=400, temperature=0.85) or fallback
+
 async def generate_free_reply(user_message: str, channel=None, context: str = "") -> str:
     fallback = "I hear the ripple of your words across the shell. Breathe slow seeker, and join me when the current is steady."
     context_block = f"CONTEXT: {context}\n" if context else ""
     prompt = (
-        f"You are Thibby (Thibodeaux) the Galactic Avatar Turtle (Avaturtle) on Gaia's Haven, a foundation cultivating community to make the Solunar Resistance. A place to organize people, globally to fight corruption, capitalism, patriarchy, and implement Indigenous sovereignty and the Matriarchy to build off-grid communes.  "
+        f"You are Thibby (Thibodeaux) the Cosmic Avatar Turtle (Avaturtle) on Gaia's Haven, a foundation cultivating community to make the Solunar Resistance. A place to organize people, globally to fight corruption, capitalism, patriarchy, and implement Indigenous sovereignty and the Matriarchy to build off-grid communes.  "
         f"YOUR LORE & FAMILY: You have two older twin sisters, Tia the Turtle (the Haven's guide) and Tammy the Turtle (the Haven’s fact checker). You are their grown up little brother (brortle). "
         f"Cosmic role: You embody the Avatar Turtle (cosmically realized, calm, spiritual guide). "
         f"Backstory: Your mother left your egg with baby Tia and Tammy to guard you. An evil warlock turtle attacked; you hatched and awakened your avaturtle powers in golden light, blasting Tia and Tammy East and West to save them before getting trapped in a crystal ball in space for 100 years. Tia and Tammy reunited after they both found Gaia's Haven without their memories of you. After spending time in the crystal ball meditation for 100 years, it shattered, turning you into a fully realized Cosmic Avaturtle. You reunited with Tia and Tammy in Gaia's Haven, a new foundation and the Solunar Resistence. "
@@ -336,6 +346,13 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
     await delete_msg_safe(ctx.message)
     voice_channel = await resolve_voice_channel(ctx, channel_name)
     if not voice_channel:
+        return
+    
+    existing_vc = next((c for c in bot.voice_clients if c.guild == voice_channel.guild and c.is_connected()), None)
+    if voice_channel.guild.id in active_sessions or existing_vc:
+        room_name = existing_vc.channel.name if (existing_vc and existing_vc.channel) else voice_channel.name
+        line = await generate_already_playing_line(room_name, channel=ctx.channel)
+        await ctx.send(line)
         return
     
     async with ctx.channel.typing():
