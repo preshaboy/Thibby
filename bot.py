@@ -535,18 +535,26 @@ async def run_guided_session(track: dict, lead_minutes: int):
     chosen_emoji = random.choice(rollcall_emojis)
     
     cryptic_text = await generate_cryptic_invite(track["duration"], track["theme"], lead_minutes, channel=text_channel)
-    warning_msg = await text_channel.send(
-        f"{cryptic_text}\n\n"
-        f"*Choose {chosen_emoji} if you shall join me in __{voice_channel.name}__ or watch from afar..*"
+    invite_embed = nextcord.Embed(
+        title="# Random Meditation Time! <:trappedthib:1573510206506406049>",
+        description=(
+            f"{cryptic_text}\n\n"
+            f"*Choose {chosen_emoji} if you shall join me in __{voice_channel.name}__ or watch from afar..*"
+        ),
+        color=0x5e11f7,
+        timestamp=datetime.now(timezone.utc),
     )
+    invite_embed.set_footer(text="Gaia's Haven 🪷 • Cosmic Rollcall")
+    
     try:
         await warning_msg.add_reaction(chosen_emoji)
         await asyncio.sleep(0.25)
     except Exception:
         pass
 
+    # Schedule auto-delete after 6 hours without blocking the countdown
+    bot.loop.create_task(delete_msg_safe(warning_msg, delay=21600))
     await asyncio.sleep(lead_minutes * 60)
-    await delete_msg_safe(warning_msg)
     
     guild_id = voice_channel.guild.id
     running_state = active_playlist_states.get(guild_id)
