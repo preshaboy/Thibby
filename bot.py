@@ -560,7 +560,7 @@ async def run_guided_session(track: dict, lead_minutes: int):
     if not text_channel or not voice_channel:
         return
 
-    rollcall_emojis = ["🌙", "🪷", "🪻", "🔮", "🌌", "🪬", "<:solunar:1578372289940947115>", "<:trappedthib:1573510206506406049>"]
+    rollcall_emojis = ["🌙", "🪷", "🕯️", "🔮", "🌌", "🪬", "<:solunar:1578372289940947115>", "<:trappedthib:1573510206506406049>"]
     chosen_emoji = random.choice(rollcall_emojis)
     
     cryptic_text = await generate_cryptic_invite(track["duration"], track["theme"], lead_minutes, channel=text_channel)
@@ -689,7 +689,7 @@ async def on_message(message):
     mentioned = bot.user in message.mentions
     if mentioned or any(w in lower for w in ("thibby", "thibodeaux", "meditation", "sleep", "meditate", "sleep")):
         try:
-            await message.add_reaction(random.choice(["💜", "🌌", "🪻", "🪷", "🔮", "🎆", "<:trappedthib:1573510206506406049>", "<:bbythib:1567141373524844564>"]))
+            await message.add_reaction(random.choice(["💜", "🌌", "🪻", "🪷", "🔮", "🎆", "🕯️", "<:trappedthib:1573510206506406049>", "<:bbythib:1567141373524844564>"]))
         except Exception as e:
             print(f"Failed to add reaction: {e}")
     now_ts = asyncio.get_running_loop().time()
