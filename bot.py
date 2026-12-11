@@ -690,7 +690,7 @@ async def on_message(message):
     # Step 3
     if offered_kind and (mentioned or "thibby" in lower):
         pending_session_offers[key] = {"kind": offered_kind, "channel_name": requested_vc, "created_at": now_ts}
-        vc_hint = f" in '{requested_vc'" if requested_vc else ""
+        vc_hint = f" in '{requested_vc}'" if requested_vc else ""
         offer_label = {
             "sleep": "the 8-hour sleep session{vc_hint}",
             "ase": "an ambient resonance session{vc_hint}",
