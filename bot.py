@@ -7,6 +7,7 @@ import random
 from contextlib import nullcontext
 import aiohttp
 import time 
+import re
 
 # --- MOBILE SECURE CONFIGURATION ---
 TOKEN = os.environ.get("DISCORD_TOKEN")
