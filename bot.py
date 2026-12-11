@@ -573,7 +573,7 @@ async def run_guided_session(track: dict, lead_minutes: int):
         color=0x5e11f7,
         timestamp=datetime.now(timezone.utc),
     )
-    invite_embed.set_footer(text="Gaia's Haven 🪷 • Cosmic Rollcall")
+    invite_embed.set_footer(text="⋆⁺₊⋆ ☀︎ ⋆⁺₊⋆ Cosmic Rollcall ⋆⁺₊⋆ ☾ ⋆⁺₊⋆")
     
     warning_msg = await text_channel.send(embed=invite_embed)
     try:
