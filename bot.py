@@ -497,9 +497,9 @@ async def moon(ctx, *, channel_name: str = None):
         await delete_msg_safe(start_msg)
         return
 
-    quote = await generate_session_parable("Lunar Guided Meditation", channel=ctx.channel)
+    quote = await generate_session_parable("Lunar Guided Meditation", channel=voice_channel)
     ui_embed = build_guided_embed(track, voice_channel.name, mode_label="Lunar Guided Meditation", quote=quote)
-    ui_msg = await ctx.send(embed=ui_embed)
+    ui_msg = await voice_channel.send(embed=ui_embed)
 
     try:
         await play_track_with_guard(vc, track["url"])
@@ -565,10 +565,10 @@ async def run_guided_session(track: dict, lead_minutes: int):
     
     cryptic_text = await generate_cryptic_invite(track["duration"], track["theme"], lead_minutes, channel=text_channel)
     invite_embed = nextcord.Embed(
-        title="# Random Meditation Time! <:trappedthib:1573510206506406049>",
         description=(
+            f"# Random Meditation Time! <:trappedthib:1573510206506406049>\n"
             f"{cryptic_text}\n\n"
-            f"*Choose {chosen_emoji} if you shall join me in __{voice_channel.name}__ or watch from afar..*"
+            f"*Choose {chosen_emoji} if you shall join me in **{voice_channel.name}** or watch from afar..*"
         ),
         color=0x5e11f7,
         timestamp=datetime.now(timezone.utc),
@@ -582,8 +582,8 @@ async def run_guided_session(track: dict, lead_minutes: int):
     except Exception:
         pass
 
-    # Schedule auto-delete after 6 hours without blocking the countdown
-    bot.loop.create_task(delete_msg_safe(warning_msg, delay=21600))
+    # Schedule auto-delete after 3 hours without blocking the countdown
+    bot.loop.create_task(delete_msg_safe(warning_msg, delay=3600))
     await asyncio.sleep(lead_minutes * 60)
     
     guild_id = voice_channel.guild.id
@@ -613,9 +613,9 @@ async def run_guided_session(track: dict, lead_minutes: int):
         print(f"Guided session failed to connect: {e}")
         return
 
-    quote = await generate_session_parable("Guided Meditation", channel=text_channel)
-    ui_embed = build_guided_embed(track, voice_channel.name, mode_label="Random Guided Meditation", quote=quote)
-    ui_msg = await text_channel.send(embed=ui_embed)
+    quote = await generate_session_parable("Guided Meditation", channel=voice_channel)
+    ui_embed = build_guided_embed(track, voice_channel.name, mode_label="Lunar Guided Meditation", quote=quote)
+    ui_msg = await voice_channel.send(embed=ui_embed)
 
     try:
         await play_track_with_guard(vc, track["url"])
