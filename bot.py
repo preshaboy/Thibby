@@ -104,11 +104,11 @@ async def greenpt_chat(prompt: str, max_tokens: int = 400, temperature: float = 
 
 
 async def generate_cryptic_invite(duration: str, theme: str, minutes_until: int, channel=None) -> str:
-    fallback = f"The astral tide shifts in {minutes_until} minutes... a **{duration}** frequency of *{theme}* awaits in the sanctuary. 🌌"
+    fallback = f"The cosmic tide shifts in {minutes_until} minutes... a **{duration}** frequency of *{theme}* awaits in the Meditation Voice Channel. 🌌"
     prompt = (
         f"You are Thibby the Cosmic Avatar Turtle (Avaturtle) on Gaia's Haven. "
         f"Refer to members poetically as 'my <@&{ROLE_TO_PING_ID}>'. "
-        f"Write a short, mysterious, poetic 2-sentence invitation summoning seekers to a voice meditation "
+        f"Write a short, mysterious, poetic 1 sentence invitation summoning seekers to a voice meditation "
         f"COUNTDOWN UNTIL START: It starts in {minutes_until} minutes. The session lasts {duration} long (describe it as a '{duration} meditation' or '{duration} journey'. "
         f"No hashtags, no brackets, meta commentary, en dashes, or em dashes. Use commas or periods instead. "
     )
