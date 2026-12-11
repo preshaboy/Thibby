@@ -533,7 +533,7 @@ async def sleep(ctx, *, channel_name: str = None):
         SLEEP_PLAYLIST,
         mode="8-Hour Sleep Field",
         loops=18,
-        start_text="🌕 Asé seeker. I will begin our 8-hour session in *{channel}*. Join me...",
+        start_text="🌕 Asé seeker. I will begin our 8 hour session in *{channel}*. Join me...",
         end_text="🌗 Our deep night journey is complete. May you rest peacefully! The Avaturtle will return...",
         end_delay=600,
     )
@@ -568,7 +568,7 @@ async def run_guided_session(track: dict, lead_minutes: int):
         description=(
             f"# Random Meditation Time! <:thibbystate:1579613969331654687>\n"
             f"{cryptic_text}\n\n"
-            f"*Choose {chosen_emoji} if you shall join me in **{voice_channel.name}** or watch from afar..*"
+            f"*Choose {chosen_emoji} if you will join **{voice_channel.name}** or watch..*"
         ),
         color=0x5e11f7,
         timestamp=datetime.now(timezone.utc),
@@ -626,7 +626,7 @@ async def run_guided_session(track: dict, lead_minutes: int):
         end_msg = await text_channel.send(
             f"Our session has dissolved back into the ether. The Avaturtle shall return. 🌑 Asé.."
         )
-        await delete_msg_safe(end_msg, delay=15)
+        await delete_msg_safe(end_msg, delay=60)
 
 
 async def random_guided_scheduler():
