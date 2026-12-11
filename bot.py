@@ -7,7 +7,6 @@ import random
 from contextlib import nullcontext
 import aiohttp
 import time 
-import re
 
 # --- MOBILE SECURE CONFIGURATION ---
 TOKEN = os.environ.get("DISCORD_TOKEN")
@@ -41,19 +40,19 @@ SLEEP_PLAYLIST = [
 ]
 
 GUIDED_MEDITATION = [
-    {"url": "https://ia601800.us.archive.org/12/items/meditation-2_202610/MEDITATION%202.mp3", "duration": "5 Minutes", "theme": "Heart-Brain Cohesion"},
-    {"url": "https://ia601800.us.archive.org/12/items/meditation-2_202610/MEDITATION%203.mp3", "duration": "5 Minutes", "theme": "Global Healing Meditation"},
-    {"url": "https://ia600700.us.archive.org/13/items/viking-meditation/3%20Minute%20Breathing%20Meditation.mp3", "duration": "3 Minutes", "theme": "Breathing Meditation"},
-    {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/5%20Minute%20Body%20Scan%20Meditation.mp3", "duration": "5 Minutes", "theme": "Body Scan Meditation"},
-    {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/An%20Honest%20Meditation.mp3", "duration": "2 Minutes", "theme": "A Very Honest Meditation"},
-    {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/Breathing%20Meditation.mp3", "duration": "5 Minutes", "theme": "Breathing Meditation"},
-    {"url": "https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Vibe%20Flute%203%20Meditation.mp3", "duration": "2 Minutes", "theme": "A 432 hz Cortisol Reset for a Calm Mind"},
-    {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/Overcome%20Imposter%20Syndrome%205%20Min%20Meditation.mp3", "duration": "5 Minutes", "theme": "Overcome Imposter Syndrome Meditation"},
-    {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/Yoga%20Meditation%20.mp3", "duration": "6 Minutes", "theme": "Guided Yoga Meditation"},
-    {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/SpongeBob%20Meditation%20.mp3", "duration": "2 Minutes", "theme": "SpongeBob Meditation"},
-    {"url": "https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Jhene%20Aiko-%20Psilocybin%20%28639hz%29.mp3", "duration": "4 Minutes", "theme": "Jhené Aiko Meditation: 'Psilocybin' (963 hz)"},
-    {"url": "https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Jhené%20Aiko%20ft.%20Dr.%20Chill%20-%20Surrender%20%28432Hz%29.mp3", "duration": "5 Minutes", "theme": "Jhené Aiko Meditation: 'Surrender' (432 hz)"},
-    {"url": "https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Beat%20Meditation%20.mp3", "duration": "3 Minutes", "theme": "Meditational Beats: 'Shiva'"},
+    {"url": "https://ia601800.us.archive.org/12/items/meditation-2_202610/MEDITATION%202.mp3", "duration": "(5 Min)", "theme": "Heart-Brain Cohesion"},
+    {"url": "https://ia601800.us.archive.org/12/items/meditation-2_202610/MEDITATION%203.mp3", "duration": "(5 Min)", "theme": "Global Healing Meditation"},
+    {"url": "https://ia600700.us.archive.org/13/items/viking-meditation/3%20Minute%20Breathing%20Meditation.mp3", "duration": "(3 Min)", "theme": "Breathing Meditation"},
+    {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/5%20Minute%20Body%20Scan%20Meditation.mp3", "duration": "(5 Min)", "theme": "Body Scan Meditation"},
+    {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/An%20Honest%20Meditation.mp3", "duration": "(2 Min)", "theme": "A Very Honest Meditation"},
+    {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/Breathing%20Meditation.mp3", "duration": "(5 Min)", "theme": "Breathing Meditation"},
+    {"url": "https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Vibe%20Flute%203%20Meditation.mp3", "duration": "(2 Min)", "theme": "A 432 hz Cortisol Reset for a Calm Mind"},
+    {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/Overcome%20Imposter%20Syndrome%205%20Min%20Meditation.mp3", "duration": "(5 Min)", "theme": "Overcome Imposter Syndrome Meditation"},
+    {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/Yoga%20Meditation%20.mp3", "duration": "(6 Min)", "theme": "Guided Yoga Meditation"},
+    {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/SpongeBob%20Meditation%20.mp3", "duration": "(2 Min)", "theme": "SpongeBob Meditation"},
+    {"url": "https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Jhene%20Aiko-%20Psilocybin%20%28639hz%29.mp3", "duration": "(4 Min)", "theme": "Jhené Aiko Meditation: 'Psilocybin' (963 hz)"},
+    {"url": "https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Jhené%20Aiko%20ft.%20Dr.%20Chill%20-%20Surrender%20%28432Hz%29.mp3", "duration": "(5 Min)", "theme": "Jhené Aiko Meditation: 'Surrender' (432 hz)"},
+    {"url": "https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Beat%20Meditation%20.mp3", "duration": "(3 Min)", "theme": "Meditational Beats: 'Shiva'"},
 ]
 
 FFMPEG_OPTIONS = {
@@ -139,17 +138,6 @@ async def generate_free_reply(user_message: str, channel=None, context: str = ""
         print(f"generate_free_reply used fallback for message: {user_message[:80]!r}")
         return fallback
     return result
-
-async def generate_already_playing_line(channel_name: str, channel=None) -> str:
-    fallback = (
-        f"The shell is already humming in *{channel_name}*, seeker. Slip into the current and let the resonance carry you without breaking the tide.🐢🌌"
-    )
-    prompt = (
-        f"You are Thibby the Galactic Avatar Turtle (Avaturtle) on Gaia's Haven. " 
-        f"Write a short, poetic, mysterious 1 sentence reply telling them you are already playing in *{channel_name}* and inviting them to join that channel. "
-        f"No hashtags, no brackets, no meta commentary."
-    )
-    return await greenpt_chat(prompt, max_tokens=400, temperature=0.85) or fallback
 
 async def generate_session_parable(mode: str, channel=None) -> str:
     style = random.choice(["lore", "spiritual"])
@@ -348,13 +336,6 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
     await delete_msg_safe(ctx.message)
     voice_channel = await resolve_voice_channel(ctx, channel_name)
     if not voice_channel:
-        return
-    
-    existing_vc = next((c for c in bot.voice_clients if c.guild == voice_channel.guild and c.is_connected()), None)
-    if voice_channel.guild.id in active_sessions or existing_vc:
-        room_name = existing_vc.channel.name if (existing_vc and existing_vc.channel) else voice_channel.name
-        line = await generate_already_playing_line(room_name, channel=ctx.channel)
-        await ctx.send(line)
         return
     
     async with ctx.channel.typing():
@@ -645,7 +626,6 @@ async def on_message(message):
 
     full_context = f"{sender_note}\n{replied_context}".strip()
 
-    key = (message.channel.id, message.author.id)
     lower = message.content.lower()
     mentioned = bot.user in message.mentions
     if mentioned or any(w in lower for w in ("thibby", "thibodeaux", "meditation", "sleep", "meditate", "sleep")):
@@ -653,54 +633,7 @@ async def on_message(message):
             await message.add_reaction(random.choice(["💜", "🌌", "🪻", "🪷", "🔮", "🎆", "<:trappedthib:1573510206506406049>", "<:bbythib:1567141373524844564>"]))
         except Exception as e:
             print(f"Failed to add reaction: {e}")
-
     now_ts = asyncio.get_running_loop().time()
-
-    # Step 1: If this member has a recent pending offer (< 120s) and says yes, start it
-    offer = pending_session_offers.get(key)
-    if offer and (now_ts - offer["created_at"] <= 120):
-        confirm_words = ("yes", "yeah", "yep", "yup", "sure", "please", "do it", "open it", "start it", "let's do it", "lets do it")
-        if any(w == lower or lower.startswith(w + " ") or lower.startswith(w + ",") or f" {w}" in f" {lower}" for w in confirm_words):
-            pending_session_offers.pop(key, None)
-            fake_ctx = await bot.get_context(message)
-            mode_kind = offer["kind"]
-            target_vc = offer.get("channel_name")
-            if mode_kind == "sleep":
-                bot.loop.create_task(sleep(fake_ctx, channel_name=target_vc))
-            elif mode_kind == "ase":
-                bot.loop.create_task(ase(fake_ctx, channel_name=target_vc))
-            else:
-                bot.loop.create_task(moon(fake_ctx, channel_name=target_vc))
-            return
-    elif offer:
-        pending_session_offers.pop(key, None)
-
-    # Step 2: Detect if the member is asking for sleep, ambient, or guided meditation
-    asks_sleep = any(p in lower for p in ("sleep session", "sleep meditation", "put me to sleep", "need sleep", "8 hour", "i want to sleep"))
-    asks_ase = any(p in lower for p in ("ambient session", "ase session", "asé session", "audio meditations"))
-    asks_meditation = any(p in lower for p in ("meditation", "meditate", "guided", "calm my mind", "need peace"))
-    offered_kind = "sleep" if asks_sleep else ("ase" if asks_ase else ("moon" if asks_meditation else None))
-    
-    # Extract an optional voice channel name like "in stu" or "in voice chat"
-    vc_match = re.search(r"\b(?:in|inside|into)\s+(?:the\s+)?([a-z0-9_-]{2,30})\b", lower)
-    requested_vc = vc_match.group(1) if vc_match else None
-    # Avoid treating common non-channel words after "in" as a channel name unless needed
-    if requested_vc in ("voice", "vc", "chat", "here"):
-        requested_vc = None
-    
-    # Step 3
-    if offered_kind and (mentioned or "thibby" in lower):
-        pending_session_offers[key] = {"kind": offered_kind, "channel_name": requested_vc, "created_at": now_ts}
-        vc_hint = f" in '{requested_vc}'" if requested_vc else ""
-        offer_label = {
-            "sleep": f"the 8-hour sleep session{vc_hint}",
-            "ase": f"an ambient resonance session{vc_hint}",
-            "moon": f"a guided meditation{vc_hint}",
-        }[offered_kind]
-        full_context = (
-            f"{full_context}\n"
-            f"Ask {message.author.display_name} gently if they want you to open {offer_label} in voice right now."
-        ).strip()
     
     triggers = ("thibby", "meditate", "meditation", "aśe", "chakra", "dream", "spiritual")
     if (mentioned or any(w in lower for w in triggers)) and (now_ts - last_ai_reply_time > 2):
