@@ -108,7 +108,7 @@ async def generate_cryptic_invite(duration: str, theme: str, minutes_until: int,
     prompt = (
         f"You are Thibby the Cosmic Avatar Turtle (Avaturtle) on Gaia's Haven. "
         f"Refer to members poetically as 'my <@&{ROLE_TO_PING_ID}>'. "
-        f"Write a short, mysterious, poetic 1 sentence invitation summoning seekers to a voice meditation "
+        f"Write a short, mysterious, poetic 1-2 sentence invitation summoning seekers to a voice meditation "
         f"COUNTDOWN UNTIL START: It starts in {minutes_until} minutes. The session lasts {duration} long (describe it as a '{duration} meditation' or '{duration} journey'. "
         f"No hashtags, no brackets, meta commentary, en dashes, or em dashes. Use commas or periods instead. "
     )
@@ -566,7 +566,7 @@ async def run_guided_session(track: dict, lead_minutes: int):
     cryptic_text = await generate_cryptic_invite(track["duration"], track["theme"], lead_minutes, channel=text_channel)
     invite_embed = nextcord.Embed(
         description=(
-            f"# Random Meditation Time! <:trappedthib:1573510206506406049>\n"
+            f"# Random Meditation Time! <:thibbystate:1579613969331654687>\n"
             f"{cryptic_text}\n\n"
             f"*Choose {chosen_emoji} if you shall join me in **{voice_channel.name}** or watch from afar..*"
         ),
