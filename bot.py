@@ -560,13 +560,13 @@ async def run_guided_session(track: dict, lead_minutes: int):
     if not text_channel or not voice_channel:
         return
 
-    rollcall_emojis = ["🌙", "🪷", "🕯️", "🔮", "🌌", "🪬", "<:solunar:1578372289940947115>", "<:trappedthib:1573510206506406049>"]
+    rollcall_emojis = ["🌙", "🪷", "🕯️", "🔮", "🌌", "🪬", "<:1solunar:1578372289940947115>", "<:trappedthib:1573510206506406049>"]
     chosen_emoji = random.choice(rollcall_emojis)
     
     cryptic_text = await generate_cryptic_invite(track["duration"], track["theme"], lead_minutes, channel=text_channel)
     invite_embed = nextcord.Embed(
         description=(
-            f"# Random Meditation Time! <:thibbystate:1579613969331654687>\n"
+            f"# Random Meditation Time! <:thibtrap:1581102729571606538>\n"
             f"{cryptic_text}\n\n"
             f"*Choose {chosen_emoji} if you will join **{voice_channel.name}** or only watch...*"
         ),
